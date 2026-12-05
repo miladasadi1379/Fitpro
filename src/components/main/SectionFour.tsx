@@ -4,7 +4,6 @@ import Image, { StaticImageData } from "next/image";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { IconCheck } from "@tabler/icons-react";
-import { Marker, MarkerContent } from "@/components/ui/marker"
 
 import men from '@/src/assets/home/mencoach.webp';
 import miss from '@/src/assets/home/misscoach.webp';
@@ -66,7 +65,7 @@ export function DedicatedCoaches({
   return (
     <section
       aria-labelledby="dedicated-coaches-heading"
-      className="w-full px-4 py-14 sm:px-6 lg:px-10 fp-page fp-glow"
+      className="w-full px-4 py-14 sm:px-6 lg:px-10  fp-glow "
     >
       <div className="mx-auto max-w-6xl">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

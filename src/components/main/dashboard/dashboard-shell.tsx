@@ -1,8 +1,9 @@
 "use client";
+import Image from "next/image"
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
@@ -10,18 +11,8 @@ import DateObject from "react-date-object";
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from '@/src/components/ui/toggle-theme';
 import {
-    IconHome,
-    IconBarbell,
-    IconToolsKitchen2,
-    IconChartLine,
-    IconHelpCircle,
-    IconCalendar,
-    IconBell,
-    IconArrowBadgeLeft,
-    IconUser,
-    IconSettings,
-    IconLogout,
-    IconShoppingBagCheck
+    IconHome, IconBarbell, IconToolsKitchen2, IconChartLine, IconHelpCircle,
+    IconCalendar, IconBell, IconUser, IconShoppingBagCheck, IconShieldCheck
 } from "@tabler/icons-react";
 
 import {
@@ -30,54 +21,96 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useTheme } from "next-themes";
+import logoDark from '@/public/brand/fitpro-logo-white.svg'
+import logoLight from '@/public/brand/fitpro-logo.svg'
+
 
 const menuItems = [
     { id: "dashboard", label: "داشبورد", href: "/dashboard", icon: IconHome },
+    { id: "profile", label: "پروفایل", href: "/dashboard/profile", icon: IconUser },
     { id: "workouts", label: "برنامه‌های من", href: "/dashboard/workouts", icon: IconBarbell },
     { id: "product", label: "خرید های من", href: "/dashboard/mycart", icon: IconShoppingBagCheck },
     { id: "nutrition", label: "تغذیه و رژیم", href: "/dashboard/nutrition", icon: IconToolsKitchen2 },
     { id: "progress", label: "پیشرفت من", href: "/dashboard/progress", icon: IconChartLine },
+    { id: "shop", label: "فروشگاه", href: "/shop", icon: IconShoppingBagCheck },
+    { id: "admin", label: "مربی/ادمین", href: "/dashboard/admin", icon: IconShieldCheck },
     { id: "support", label: "پشتیبانی", href: "/support", icon: IconHelpCircle },
 ];
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
-    const pathname = usePathname();
-    const [selectedDate, setSelectedDate] = useState<DateObject | null>(null);
+// منوی ادمین/مربی: «داشبورد» هم مثل بقیهٔ لینک‌ها از سایدبار حذف شده و فقط
+// «پروفایل»، «برنامه‌های من»، «پشتیبانی» + «بازگشت» پایین سایدبار می‌ماند.
+const STAFF_MENU = menuItems.filter((item) =>
+    ["profile", "workouts", "support"].includes(item.id)
+);
 
-    // ساخت تاریخ فقط روی کلاینت انجام می‌شود تا مقدار unstable در رندر سرور استفاده نشود.
-    useEffect(() => {
-        setSelectedDate(new DateObject({ calendar: persian, locale: persian_fa }));
-    }, []);
+const STAFF_ROLES = new Set(["admin", "coach"]);
+
+// تشخیص mount شدن بدون setState در effect (سازگار با React Compiler)
+const subscribeNoop = () => () => {};
+const readMounted = () => true;
+const readServerMounted = () => false;
+
+function useMounted() {
+    return useSyncExternalStore(subscribeNoop, readMounted, readServerMounted);
+}
+
+function isStaffRole(role?: string | null) {
+    return STAFF_ROLES.has((role ?? "").trim().toLowerCase());
+}
+
+export function DashboardShell({
+    children,
+    userSlot,
+    notificationsSlot,
+    role,
+}: {
+    children: React.ReactNode;
+    userSlot: React.ReactNode;
+    notificationsSlot?: React.ReactNode;
+    role?: string | null;
+}) {
+    const pathname = usePathname();
+    const router = useRouter();
+    const { resolvedTheme } = useTheme()
+    const mounted = useMounted()
+
+    // تاریخ فقط روی کلاینت ساخته می‌شود تا در رندر سرور مقدار ناپایدار نداشته باشیم.
+    const initialDate = useMemo(
+        () =>
+            mounted
+                ? new DateObject({ calendar: persian, locale: persian_fa })
+                : null,
+        [mounted]
+    );
+    const [pickedDate, setPickedDate] = useState<DateObject | null>(null);
+    const selectedDate = pickedDate ?? initialDate;
+
+    const isDark = mounted && resolvedTheme === 'light'
+    // کاربر معمولی لینک «مربی/ادمین» را حتی در DOM نمی‌بیند.
+    const visibleMenu = isStaffRole(role)
+        ? STAFF_MENU
+        : menuItems.filter((item) => item.id !== 'admin')
 
     return (
-        <div className="shadow-2x dash-page min-h-screen flex selection:bg-[var(--hero-accent)] selection:text-[var(--hero-accent-ink)]">
+        <div className="shadow-2x dash-page min-h-screen flex selection:bg-[var(--hero-accent)] selection:text-[var(--hero-accent-ink)] BYekan">
             {/* سایدبار ثابت سمت راست */}
-            <aside className="shadow-2xl dash-side w-16 md:w-64 shrink-0 flex flex-col py-6 sticky top-0 h-screen transition-all duration-300 z-30">
-                <div className="px-3 md:px-6 mb-10 flex items-center justify-center md:justify-start">
+            <aside className="shadow-2xl dash-side w-16 md:w-64 shrink-0 flex flex-col py-6 sticky top-0 h-screen transition-all duration-300 z-30 print:hidden ">
+                <div className="px-3 md:px-6 mb-10 flex items-center justify-center md:justify-start max-sm:hidden">
                     <Link
                         href="/"
-                        className="dash-logo text-xl md:text-2xl font-extrabold tracking-tight"
+                        className=" text-xl md:text-2xl font-extrabold  Inter"
                     >
-                        <span className="hidden md:inline">FitPro</span>
-                        <span className="dash-logo-mark md:hidden">FP</span>
+                        <Image src={isDark ? logoDark : logoLight} width={150} height={150} alt="logodashboard" className="m-1" />
                     </Link>
                 </div>
 
-                <nav className="flex-1 flex flex-col gap-2 px-2 md:px-1">
-                    {menuItems.map((item) => {
+                <nav className="flex-1 flex flex-col gap-2 px-2 md:px-1 ">
+                    {visibleMenu.map((item) => {
                         const Icon = item.icon;
                         const isActive =
                             item.href === pathname
@@ -94,7 +127,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                                     <Link
                                         href={item.href}
                                         data-active={isActive ? "true" : "false"}
-                                        className="dash-link w-full flex items-center justify-center md:justify-start gap-3 px-3 py-3"
+                                        className="dash-link w-full flex items-center justify-center md:justify-start gap-3 px-3 py-3 "
                                     >
                                         <Icon size={22} stroke={1.8} className="shrink-0" />
                                         <span className="hidden md:inline text-sm">{item.label}</span>
@@ -110,113 +143,76 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                         );
                     })}
                 </nav>
-
                 <div>
-                    <Tooltip >
-                        <TooltipTrigger >
-                            <div className="flexC">
-                                <Link
-                                    href='/'
-                                    className='dash-link w-full flex items-center justify-center md:justify-around gap-3 px-3 py-3 mx-2 w-7xl'
-                                >
-                                    <span className="hidden md:inline text-sm  w-full pl-35">بازگشت</span>
-                                    <IconArrowBadgeLeft size={22} stroke={1.8} className="shrink-0" />
-                                </Link>
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent
-                            side="left"
-                            className="dash-tip  font-medium"
-                        >
-                            <IconHome />
-                        </TooltipContent>
-                    </Tooltip>
+                    <div className="flexC">
+                        {userSlot}
+                    </div>
                 </div>
             </aside>
 
             {/* ستون سمت چپ: هدر ثابت + محتوای متغیر صفحات */}
-            <div className="flex-1 flex flex-col min-w-0 shadow-2xl  ">
-                <header className="px-4 md:px-8 pt-6 pb-4">
-                    <div className="max-w-6xl mx-auto flex flex-nowrap items-center justify-between gap-2 md:gap-4 border-b-2 mb-2 pb-2">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <button className="flex items-center gap-2 md:gap-3 p-1 md:p-1.5 rounded-2xl hover:bg-[var(--dash-chip-bg)] transition-colors text-right outline-none">
-                                    <Avatar className="h-9 w-9 md:h-11 md:w-11 border-2 border-[var(--hero-accent)]">
-                                        <AvatarImage src="/avatar-placeholder.png" alt="علی" />
-                                        <AvatarFallback className="dash-chip font-bold">
-                                            ع
-                                        </AvatarFallback>
-                                    </Avatar>
-
-                                </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                                align="start"
-                                className=" w-56 p-5"
-                            >
-                                <DropdownMenuLabel className="dash-muted font-normal text-xs">
-                                    حساب کاربری
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator className="nav-menu-sep" />
-                                <DropdownMenuItem className="nav-menu-item gap-2 cursor-pointer p-3 font-thin">
-                                    <IconUser size={18} />
-                                    <span>مشاهده پروفایل</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="nav-menu-item gap-2 cursor-pointer p-3">
-                                    <IconSettings size={18} />
-                                    <span>تنظیمات بدن و اهداف</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator className="nav-menu-sep" />
-                                <DropdownMenuItem className="nav-menu-item nav-menu-danger gap-2 cursor-pointer p-3">
-                                    <IconLogout size={18} />
-                                    <span>خروج از حساب</span>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-
-                        <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <button
-                                        className="dash-control flex shrink-0 items-center gap-1.5 md:gap-2 px-2 py-1.5 md:px-3.5 md:py-2.5 rounded-xl text-[10px] md:text-sm whitespace-nowrap"
-                                    >
-                                        <IconCalendar className="text-[var(--hero-accent)] size-4 md:size-[30px]" />
-                                        <span>
-                                            {selectedDate
-                                                ? selectedDate.format("YYYY/MM/DD")
-                                                : "تاریخ روز"}
-                                        </span>
-                                    </button>
-                                </PopoverTrigger>
-                                <PopoverContent
-                                    align="end"
-                                    className="dash-pop w-auto p-0 shadow-2xl"
+            <div className="flex-1 flex flex-col min-w-0  rounded-xl md:m-3 max-sm:m-2 shadow-2xl">
+                <header className="px-4 md:px-8 pt-6 pb-4 print:hidden">
+                    <div className="max-w-7xl mx-auto flex flex-nowrap items-center justify-between gap-2 md:gap-4 border-b-2 mb-2 pb-2">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <button
+                                    className="bg-transparent border border-gray-300 dark:border-forest flex shrink-0 items-center gap-1.5 md:gap-2 px-2 py-1.5 md:px-3.5 md:py-2.5 rounded-xl text-[10px] md:text-sm whitespace-nowrap"
                                 >
-                                    <DatePicker
-                                        value={selectedDate}
-                                        onChange={(date) => setSelectedDate(date)}
-                                        calendar={persian}
-                                        locale={persian_fa}
-                                        calendarPosition="bottom-left"
-                                        className="green-dark-calendar"
-                                    />
-                                </PopoverContent>
-                            </Popover>
-
-                            <Button
-                                variant='ghost'
-                                aria-label="اعلان‌ها"
-                                className="nav-btn size-9 md:size-13 p-1.5 md:p-2.5 rounded-4xl shrink-0"
+                                    <IconCalendar className="text-[var(--hero-accent)] size-4 md:size-[30px]" />
+                                    <span>
+                                        {selectedDate
+                                            ? selectedDate.format("YYYY/MM/DD")
+                                            : "تاریخ روز"}
+                                    </span>
+                                </button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                align="end"
+                                className="dash-pop w-auto p-0 shadow-2xl bg-transparent backdrop-blur-2xl"
                             >
-                                <IconBell className="size-5 md:size-8" />
-                            </Button>
-                            {ModeToggle()}
+                                <DatePicker
+                                    value={selectedDate}
+                                    onChange={(date) => {
+                                        setPickedDate(date);
+                                        if (!date) return;
+                                        const js = date.toDate();
+                                        const iso = new Intl.DateTimeFormat("en-CA", {
+                                            timeZone: "Asia/Tehran",
+                                            year: "numeric",
+                                            month: "2-digit",
+                                            day: "2-digit",
+                                        }).format(js);
+                                        if (pathname === "/dashboard") {
+                                            router.push(`/dashboard?date=${iso}`);
+                                        }
+                                    }}
+                                    calendar={persian}
+                                    locale={persian_fa}
+                                    calendarPosition="bottom-left"
+                                    className="green-dark-calendar   BYekan border shadow-2xl bg-transparent backdrop-blur-2xl"
+                                />
+                            </PopoverContent>
+                        </Popover>
+                        <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5 ">
+
+
+                            {notificationsSlot ?? (
+                                <Button
+                                    variant='ghost'
+                                    aria-label="اعلان‌ها"
+                                    className="nav-btn size-9 md:size-13 p-1.5 md:p-2.5 rounded-4xl shrink-0  "
+                                >
+                                    <IconBell className="size-5 md:size-8 max-sm:size-15" />
+                                </Button>
+                            )}
+                            <ModeToggle />
                         </div>
                     </div>
                 </header>
 
-                <main className="flex-1 px-4 md:px-8 pb-8 pt-2">
-                    <div className="max-w-6xl mx-auto space-y-6">{children}</div>
+                <main className="flex-1 px-4 md:px-8 pb-8 pt-2 ">
+                    <div className="max-w-7xl mx-auto space-y-6 fp-glow">{children}</div>
                 </main>
             </div>
         </div>

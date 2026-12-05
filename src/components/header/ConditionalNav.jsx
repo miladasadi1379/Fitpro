@@ -6,7 +6,13 @@ import Nav from "../header/Navbar";
 export function ConditionalNav() {
     const pathname = usePathname();
 
-    if (pathname !== "/") {
+    const withNav =
+        pathname === "/" ||
+        pathname.startsWith("/shop") ||
+        pathname.startsWith("/fitness") ||
+        pathname.startsWith("/coaches");
+
+    if (!withNav) {
         return null;
     }
     return <Nav />;

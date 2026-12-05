@@ -81,7 +81,7 @@ export function WhyChooseUs({
     return (
         <section
             aria-labelledby="why-choose-us-heading"
-            className="w-full px-4  sm:px-6 lg:px-10  fp-glow"
+            className="w-full px-4  sm:px-6 lg:px-10  fp-glow "
         >
             <div className="mx-auto max-w-6xl mt-2">
                 {/* هدر بخش */}

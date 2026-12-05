@@ -72,7 +72,7 @@ body {
 }
 
 @theme {
-  --font-display: "Verdana", "Verdana";
+  --font-display: 'BYekan', "Verdana", "Verdana";
 }
 
 @theme inline {
@@ -168,7 +168,7 @@ body {
   --line: #e3efe8;
 
   /* نوبار */
-  --nav-bg: rgba(255, 248, 226, 0.46);
+  --nav-bg: rgba(255, 248, 226, 0.129);
   --nav-line: rgba(141, 166, 142, 0.45);
   --nav-ink: #1c3a27;
   --nav-ink-soft: #4a635a;
@@ -370,6 +370,7 @@ body {
 .navLink:hover {
   color: var(--nav-ink);
   background-color: var(--nav-hover-bg);
+  border-radius: 2rem;
 }
 
 /* منوی کشویی کاربر */
@@ -574,6 +575,46 @@ body {
   border-color: var(--line);
 }
 
+/* گرادینت محو شونده بالا و پایین سکشن‌ها */
+.fp-section-fade {
+  position: relative;
+}
+
+.fp-section-fade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--page) 0%,
+    transparent 18%,
+    transparent 82%,
+    var(--page) 100%
+  );
+}
+
+.fp-wash.fp-section-fade::after {
+  background: linear-gradient(
+    to bottom,
+    var(--wash) 0%,
+    transparent 18%,
+    transparent 82%,
+    var(--wash) 100%
+  );
+}
+
+.fp-page.fp-section-fade::after {
+  background: linear-gradient(
+    to bottom,
+    var(--page) 0%,
+    transparent 18%,
+    transparent 82%,
+    var(--page) 100%
+  );
+}
+
 /* هاله سبز وسط هر بخش */
 .fp-glow {
   position: relative;
@@ -691,7 +732,7 @@ body {
 ============================================================= */
 .green-dark-calendar.rmdp-wrapper {
   background-color: var(--dash-pop-bg) !important;
-  color: var(--dash-ink) !important;
+  color: red;
   box-shadow: none !important;
   border-radius: 0.75rem !important;
   padding: 8px;
@@ -715,7 +756,7 @@ body {
 .green-dark-calendar .rmdp-day.rmdp-selected span:not(.highlight) {
   background-color: var(--hero-accent) !important;
   color: var(--hero-accent-ink) !important;
-  font-weight: bold;
+  font-weight: normal;
 }
 
 .green-dark-calendar .rmdp-day.rmdp-today span {
@@ -725,4 +766,242 @@ body {
 
 .green-dark-calendar .rmdp-arrow {
   border-color: var(--hero-accent) !important;
+}
+
+.nav-menu {
+  --nav-bg: rgba(144, 114, 17, 0.82);
+  --nav-line: rgba(141, 166, 142, 0.45);
+  --nav-ink: #31176c;
+  --nav-ink-soft: #4a635a;
+  --nav-hover-bg: rgba(141, 166, 142, 0.18);
+  --nav-accent-bg: #1c3a27;
+  --nav-accent-ink: #ffffff;
+  --nav-shadow: 0 18px 40px -30px rgba(28, 58, 39, 0.45);
+}
+
+.navLink:hover {
+  color: var(--nav-ink);
+  background-color: var(--nav-hover-bg);
+}
+
+.navbar-shell {
+  background-color: var(--nav-bg);
+  border: 1px solid var(--nav-line);
+  box-shadow: var(--nav-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(15px);
+}
+
+.nav-btn:hover {
+  color: var(--nav-ink);
+  background-color: var(--nav-hover-bg);
+  border-color: var(--nav-line);
+}
+
+/* =============================================================
+   احراز هویت: ورود، ثبت‌نام، فراموشی رمز
+   (هر دو حالت روشن و تیره از توکن‌های تم استفاده می‌کنند)
+============================================================= */
+.auth-page {
+  background-color: var(--dash-bg);
+  color: var(--dash-ink);
+}
+
+.auth-card {
+  background-color: var(--dash-surface);
+  border: 1px solid var(--dash-line);
+  box-shadow: var(--dash-shadow);
+}
+
+.auth-chip {
+  background-color: var(--dash-chip-bg);
+  color: var(--dash-chip-ink);
+  border: 1px solid var(--line);
+}
+
+.auth-title {
+  color: var(--hero-text);
+}
+
+.auth-muted {
+  color: var(--hero-muted);
+}
+
+.auth-ok {
+  color: var(--hero-accent);
+}
+
+.auth-err {
+  color: var(--destructive);
+}
+
+.auth-input {
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--radius) * 1.6);
+  border: 1px solid var(--forest);
+  background-color: transparent;
+  color: var(--dash-ink);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.auth-input::placeholder {
+  color: var(--hero-muted);
+  opacity: 0.75;
+}
+
+.auth-input:hover {
+  border-color: var(--sage);
+}
+
+.auth-input:focus-visible {
+  outline: none;
+  border-color: var(--hero-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hero-accent) 22%, transparent);
+}
+
+.auth-input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+/* شیت شیشه‌ای ثبت‌نام و بازیابی رمز */
+.auth-sheet {
+  background-image: linear-gradient(160deg,
+      color-mix(in srgb, var(--dash-surface) 68%, transparent) 0%,
+      color-mix(in srgb, var(--dash-surface) 42%, transparent) 100%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  backdrop-filter: blur(28px) saturate(150%);
+  border-color: color-mix(in srgb, var(--dash-line) 80%, transparent);
+  color: var(--dash-ink);
+  box-shadow:
+    0 -24px 70px -32px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.dark .auth-sheet {
+  background-image: linear-gradient(160deg,
+      color-mix(in srgb, var(--dash-surface) 74%, transparent) 0%,
+      color-mix(in srgb, var(--dash-surface) 48%, transparent) 100%);
+  border-color: color-mix(in srgb, var(--hero-accent) 22%, transparent);
+  box-shadow:
+    0 -24px 70px -28px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(57, 255, 106, 0.16);
+}
+
+/* پنل شیشه‌ای داخل شیت */
+.auth-glass {
+  background-color: color-mix(in srgb, var(--dash-bg) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dash-line) 70%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.dark .auth-glass {
+  background-color: color-mix(in srgb, var(--dash-bg) 62%, transparent);
+  border-color: color-mix(in srgb, var(--hero-accent) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(57, 255, 106, 0.12);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  background-color: var(--line);
+}
+
+/* =============================================================
+   محتوای غنی فیتنس (صفحه‌ی جزئیات)
+============================================================= */
+.fitness-prose {
+  color: var(--dash-muted);
+}
+
+.fitness-prose > *:first-child {
+  margin-top: 0;
+}
+
+.fitness-prose h1,
+.fitness-prose h2,
+.fitness-prose h3,
+.fitness-prose h4 {
+  color: var(--dash-ink);
+  font-weight: 800;
+  line-height: 1.5;
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.fitness-prose h1 {
+  font-size: 1.5rem;
+}
+.fitness-prose h2 {
+  font-size: 1.25rem;
+}
+.fitness-prose h3 {
+  font-size: 1.075rem;
+}
+
+.fitness-prose p {
+  margin-bottom: 0.9rem;
+  line-height: 1.9;
+}
+
+.fitness-prose ul,
+.fitness-prose ol {
+  margin: 0.6rem 0 1rem;
+  padding-inline-start: 1.4rem;
+}
+
+.fitness-prose ul {
+  list-style: disc;
+}
+
+.fitness-prose ol {
+  list-style: decimal;
+}
+
+.fitness-prose li {
+  margin-bottom: 0.35rem;
+  line-height: 1.85;
+}
+
+.fitness-prose a {
+  color: var(--hero-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fitness-prose strong,
+.fitness-prose b {
+  color: var(--dash-ink);
+  font-weight: 700;
+}
+
+.fitness-prose blockquote {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid var(--hero-accent);
+  background-color: var(--dash-chip-bg);
+  border-radius: 0.5rem;
+}
+
+.fitness-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.85rem;
+  margin: 1rem 0;
+}
+
+.fitness-prose code {
+  background-color: var(--dash-chip-bg);
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.4rem;
+  font-size: 0.85em;
+}
+
+.fitness-prose hr {
+  border-color: var(--dash-line);
+  margin: 1.5rem 0;
 }

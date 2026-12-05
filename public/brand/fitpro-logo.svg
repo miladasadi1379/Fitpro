@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200" role="img" aria-labelledby="title desc">
+  <title id="title">FitPro logo</title>
+  <desc id="desc">A forest green app mark with a white F monogram and sage progress check, beside the FitPro wordmark.</desc>
+  <g>
+    <rect x="20" y="20" width="160" height="160" rx="44" fill="#1C3A27"/>
+    <rect x="56" y="52" width="24" height="96" rx="12" fill="#FFFFFF"/>
+    <rect x="56" y="52" width="88" height="24" rx="12" fill="#FFFFFF"/>
+    <rect x="56" y="92" width="64" height="24" rx="12" fill="#FFFFFF"/>
+    <path d="M118 112 L132 126 L154 96" fill="none" stroke="#8DA68E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="214" y="132" font-family="Inter, Arial, Helvetica, sans-serif" font-size="92" font-weight="800" letter-spacing="-4">
+    <tspan fill="#1C3A27">Fit</tspan><tspan fill="#718B71">Pro</tspan>
+  </text>
+</svg>

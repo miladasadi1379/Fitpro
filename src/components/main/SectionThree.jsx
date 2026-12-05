@@ -6,7 +6,7 @@ import { IconFileTextCheck, IconLayoutSidebarLeftExpand, IconChevronsDown } from
 
 export default function SecThree() {
     return (
-        <section className="fp-wash fp-glow ">
+        <section className=" fp-glow rounded-xl shadow-2xl">
             <Marker variant="separator" className="mt-0  ">
                 <MarkerContent >فیت پرو</MarkerContent>
             </Marker>
@@ -21,14 +21,14 @@ export default function SecThree() {
                 <div>
                     <div className="flexC mt-5">
                         <IconLayoutSidebarLeftExpand size='50' className="p-1  fp-accent-ink" />
-                        <span className="font-bold text-5xl fp-heading ">
+                        <span className="font-bold text-5xl fp-heading  max-sm:text-4xl ">
                             پنل <span className="fp-accent-ink">حرفه ای</span> برای شما
                         </span>
                     </div>
                     <div className="flexC mt-5">
                         <IconFileTextCheck stroke={2} size='40' className="p-1  fp-accent-ink" />
-                        <span className="font-bold text-2xl fp-heading ">
-                            از گزارش روزانه تا محاسبه کالری و تعیین هدف
+                        <span className="font-bold text-2xl fp-heading max-sm:text-md">
+                            از گزارش روزانه تا محاسبه کالری
                         </span>
                     </div>
 

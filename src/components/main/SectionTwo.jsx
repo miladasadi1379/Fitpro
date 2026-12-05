@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import Pic from '@/src/assets/home/two.webp';
 import abs from '@/src/assets/home/abs.webp';
@@ -7,7 +8,7 @@ import pull from '@/src/assets/home/pull.webp';
 
 export default function SecTwo() {
     return (
-        <section className=" fp-glow py-16 px-6  shadow-2xl">
+        <section className=" fp-glow  py-16 px-6  shadow-2xl rounded-2xl">
 
             <div className="max-w-7xl mx-auto">
                 <div>
@@ -25,7 +26,7 @@ export default function SecTwo() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
 
-                    <button className="fp-card rounded-2xl overflow-hidden btn-soft transition-all flex flex-col">
+                    <Link href="/shop" className="fp-card rounded-2xl overflow-hidden btn-soft transition-all flex flex-col">
                         <Image src={abs} alt="شکم و پهلو" className="w-full h-55 object-cover mt-3 " />
                         <div className="p-6 flex flex-col flex-1 justify-between">
                             <div>
@@ -39,9 +40,9 @@ export default function SecTwo() {
                                 </div>
                             </div>
                         </div>
-                    </button>
+                    </Link>
 
-                    <button className="fp-card rounded-2xl overflow-hidden btn-soft transition-all flex flex-col">
+                    <Link href="/shop" className="fp-card rounded-2xl overflow-hidden btn-soft transition-all flex flex-col">
                         <Image src={pull} alt="بدنسازی و فرم‌دهی کل بدن" className="w-full h-55 object-cover  mt-3 " />
                         <div className="p-6 flex flex-col flex-1 justify-between">
                             <div>
@@ -55,7 +56,7 @@ export default function SecTwo() {
                                 </div>
                             </div>
                         </div>
-                    </button>
+                    </Link>
 
                     <div className="fp-card rounded-2xl overflow-hidden hover:shadow-xl transition-all flex flex-col">
                         <Image src={mountain} alt="چربی‌سوزی سریع" className="w-full h-55 object-cover  mt-3" />
@@ -66,9 +67,9 @@ export default function SecTwo() {
                             </div>
                             <div className="flex items-center justify-between pt-4 border-t fp-divider">
                                 <span className="text-xs font-semibold fp-meta">سطح: همه سطوح</span>
-                                <button className="btn-soft text-sm px-4 py-2 rounded-xl">
+                                <Link href="/shop" className="btn-soft text-sm px-4 py-2 rounded-xl">
                                     انتخاب برنامه
-                                </button>
+                                </Link>
                             </div>
                         </div>
                     </div>

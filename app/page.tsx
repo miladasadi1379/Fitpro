@@ -1,4 +1,4 @@
-
+import { createClient } from '@/src/utils/supabase/server';
 import SecOne from '@/src/components/main/SectionOne';
 import SecTwo from '@/src/components/main/SectionTwo';
 import SecThree from '@/src/components/main/SectionThree';
@@ -16,3 +16,5 @@ export default function Home() {
     </main>
   );
 }
+
+

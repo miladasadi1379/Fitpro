@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { ThemeProvider } from "@/src/components/ui/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -6,6 +7,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "../src/style/globals.css";
 import { ConditionalNav } from "../src/components/header/ConditionalNav";
 import Footer from '@/src/components/footer/Footer';
+import { Toaster } from "@/components/ui/sonner";
+
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,9 +42,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           disableTransitionOnChange
         >
           <TooltipProvider>
-            <ConditionalNav />
+            <Suspense fallback={null}>
+              <ConditionalNav />
+            </Suspense>
             {children}
             {/* <Footer /> */}
+            <Toaster
+              dir="rtl"
+              position="top-center"
+              richColors
+              theme="system"
+              toastOptions={{
+                className: "BYekan"
+              }}
+            />
           </TooltipProvider>
         </ThemeProvider>
       </body>
