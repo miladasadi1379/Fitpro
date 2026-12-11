@@ -1,3 +1,4 @@
+/** اسکلت بارگذاری فهرست و جزئیات مطلب فیتنس. */
 import {
   IconBarbell,
   IconClipboardList,

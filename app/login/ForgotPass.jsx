@@ -1,5 +1,7 @@
 'use client'
 
+/** فرم بازیابی رمز در صفحه‌ی ورود. */
+
 import { useState } from "react"
 import { createClient } from '@/src/utils/supabase/client'
 import { useForm } from 'react-hook-form'

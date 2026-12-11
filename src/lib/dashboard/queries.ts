@@ -4,6 +4,7 @@ import { createClient } from "@/src/utils/supabase/server";
 import type {
   BodyMeasurementRow,
   CoachRow,
+  CourseReactionRow,
   DailyActivityRow,
   DietDayRow,
   FitnessCategory,
@@ -70,7 +71,9 @@ export function weekStartISO(dateISO: string = todayISO()) {
 }
 
 /** تشخیص فرمت YYYY-MM-DD */
-export function isValidISODate(value: string | undefined | null): value is string {
+export function isValidISODate(
+  value: string | undefined | null,
+): value is string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
@@ -142,8 +145,9 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return { id: user.id, email: user.email ?? null, profile };
 });
 
+/** تنظیمات اعلان کاربر. */
 export async function getNotifications(
-  userId: string
+  userId: string,
 ): Promise<NotificationRow | null> {
   const supabase = await db();
   const { data } = await supabase
@@ -155,8 +159,9 @@ export async function getNotifications(
   return (data as NotificationRow | null) ?? null;
 }
 
+/** آخرین اندازه‌گیری ثبت‌شده‌ی کاربر. */
 export async function getLatestMeasurement(
-  userId: string
+  userId: string,
 ): Promise<BodyMeasurementRow | null> {
   const supabase = await db();
   const { data } = await supabase
@@ -174,6 +179,7 @@ export async function getLatestMeasurement(
 /* داشبورد                                                            */
 /* ------------------------------------------------------------------ */
 
+/** یک وعده‌ی امروز برای کارت داشبورد. */
 export type DashboardMeal = {
   id: string;
   title: string;
@@ -181,6 +187,7 @@ export type DashboardMeal = {
   items: string[];
 };
 
+/** داده‌های صفحه‌ی اصلی داشبورد. */
 export type DashboardData = {
   viewer: Viewer;
   activity: DailyActivityRow;
@@ -189,6 +196,13 @@ export type DashboardData = {
   todayDayIsToday: boolean;
   todayExercises: ProgramExerciseRow[];
   activeProgram: UserProgramRow | null;
+  /** دوره‌های خریداری‌شده با حرکاتشان؛ برای انتخاب برنامه در کارت داشبورد. */
+  programChoices: {
+    key: string;
+    title: string;
+    days: PurchasedDay[];
+    exercises: PurchasedExercise[];
+  }[];
   weekNo: number;
   todayMeals: DashboardMeal[];
   savedPlan: SavedPlanRow | null;
@@ -205,6 +219,19 @@ export type DashboardData = {
   }[];
 };
 
+/**
+ * کالری هر جلسه‌ی تمام‌شده. اگر کالری ثبت نشده باشد از مدت جلسه تخمین زده
+ * می‌شود (حدود ۷ کیلوکالری در دقیقه) تا کارت «کالری سوزانده‌شده» صفر نماند.
+ */
+function sessionCalories(row: {
+  calories_burned: number | null;
+  duration_min: number | null;
+}) {
+  const stored = row.calories_burned ?? 0;
+  if (stored > 0) return stored;
+  return Math.round((row.duration_min ?? 0) * 7);
+}
+
 const emptyActivity = (userId: string): DailyActivityRow => ({
   user_id: userId,
   day: todayISO(),
@@ -215,106 +242,105 @@ const emptyActivity = (userId: string): DailyActivityRow => ({
   water_target: 8,
 });
 
+/** خلاصه‌ی امروز: فعالیت، برنامه‌ی ورزشی، وعده‌ها و نمودار هفته. */
 export async function getDashboardData(
-  dateISO?: string
+  dateISO?: string,
 ): Promise<DashboardData | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
 
   const supabase = await db();
   const today = isValidISODate(dateISO) ? dateISO : todayISO();
-  const isToday = today === todayISO();
   const weekStart = isoDaysAgoFrom(today, 6);
 
-  const [activityRes, activeProgramRes, weekSessionsRes, waterRes, recentOrdersRes, healthTipRes, nutritionTipRes, savedPlanRes] =
-    await Promise.all([
-      isToday
-        ? supabase.from("v_daily_activity").select("*").maybeSingle()
-        : Promise.resolve({ data: null }),
-      supabase
-        .from("user_programs")
-        .select("*")
-        .eq("status", "active")
-        .order("started_on", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("workout_sessions")
-        .select("*")
-        .gte("scheduled_on", weekStart)
-        .lte("scheduled_on", today),
-      supabase
-        .from("water_logs")
-        .select("*")
-        .eq("logged_on", today)
-        .maybeSingle(),
-      // آخرین خریدهای دوره برای اینکه «برنامه‌ی امروز» با آخرین دوره‌ی
-      // خریداری‌شده هماهنگ باشد (نه صرفاً اولین/قدیمی‌ترین برنامه‌ی فعال).
-      supabase
-        .from("orders")
-        .select("id, placed_on")
-        .eq("user_id", viewer.id)
-        .eq("kind", "course")
-        .neq("status", "cancelled")
-        .order("placed_on", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(10),
-      // توصیه‌های روز از کتابخانه‌ی فیتنس (دسته‌ی نکات سلامت و تغذیه)
-      supabase
-        .from("fitness_contents")
-        .select("*")
-        .eq("category", "tip")
-        .eq("is_published", true)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("fitness_contents")
-        .select("*")
-        .eq("category", "nutrition")
-        .eq("is_published", true)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      // برنامه‌ی مختصری که کاربر از دوره‌های خریداری‌شده ذخیره کرده است
-      supabase
-        .from("saved_plans")
-        .select("*")
-        .eq("user_id", viewer.id)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
+  const [
+    todaySessionsRes,
+    todayMealLogsRes,
+    activeProgramRes,
+    weekSessionsRes,
+    waterRes,
+    healthTipRes,
+    nutritionTipRes,
+    savedPlanRes,
+  ] = await Promise.all([
+    supabase
+      .from("workout_sessions")
+      .select("duration_min, calories_burned")
+      .eq("scheduled_on", today)
+      .eq("status", "done"),
+    supabase
+      .from("meal_logs")
+      .select("calories")
+      .eq("logged_on", today)
+      .eq("is_done", true),
+    supabase
+      .from("user_programs")
+      .select("*")
+      .eq("status", "active")
+      .order("started_on", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("workout_sessions")
+      .select("*")
+      .gte("scheduled_on", weekStart)
+      .lte("scheduled_on", today),
+    supabase
+      .from("water_logs")
+      .select("*")
+      .eq("logged_on", today)
+      .maybeSingle(),
+    // توصیه‌های روز از کتابخانه‌ی فیتنس (دسته‌ی نکات سلامت و تغذیه)
+    supabase
+      .from("fitness_contents")
+      .select("*")
+      .eq("category", "tip")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("fitness_contents")
+      .select("*")
+      .eq("category", "nutrition")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    // برنامه‌ی مختصری که کاربر از دوره‌های خریداری‌شده ذخیره کرده است
+    supabase
+      .from("saved_plans")
+      .select("*")
+      .eq("user_id", viewer.id)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
-  let activity =
-    (activityRes.data as DailyActivityRow | null) ?? emptyActivity(viewer.id);
-
-  if (!isToday) {
-    // برای تاریخ انتخاب‌شده، متریک‌ها را دستی محاسبه کن (view فقط «امروز» را می‌بیند)
-    const [sessionsRes, mealsRes] = await Promise.all([
-      supabase
-        .from("workout_sessions")
-        .select("duration_min, calories_burned")
-        .eq("scheduled_on", today)
-        .eq("status", "done"),
-      supabase
-        .from("meal_logs")
-        .select("calories")
-        .eq("logged_on", today)
-        .eq("is_done", true),
-    ]);
-    const sessions =
-      (sessionsRes.data as { duration_min: number | null; calories_burned: number | null }[] | null) ??
-      [];
-    const meals = (mealsRes.data as { calories: number }[] | null) ?? [];
-    activity = {
-      ...emptyActivity(viewer.id),
-      day: today,
-      burned_calories: sessions.reduce((s, r) => s + (r.calories_burned ?? 0), 0),
-      workout_minutes: sessions.reduce((s, r) => s + (r.duration_min ?? 0), 0),
-      consumed_calories: meals.reduce((s, r) => s + (r.calories ?? 0), 0),
-    };
-  }
+  // خلاصه‌ی روز مستقیماً از جلسات و وعده‌ها با تاریخ تهران حساب می‌شود؛
+  // نمای v_daily_activity به current_date پایگاه‌داده (UTC) وابسته است.
+  const todaySessions =
+    (todaySessionsRes.data as
+      | { duration_min: number | null; calories_burned: number | null }[]
+      | null) ?? [];
+  const todayMealLogs =
+    (todayMealLogsRes.data as { calories: number }[] | null) ?? [];
+  const activity: DailyActivityRow = {
+    ...emptyActivity(viewer.id),
+    day: today,
+    burned_calories: todaySessions.reduce(
+      (sum, row) => sum + sessionCalories(row),
+      0,
+    ),
+    workout_minutes: todaySessions.reduce(
+      (sum, row) => sum + (row.duration_min ?? 0),
+      0,
+    ),
+    consumed_calories: todayMealLogs.reduce(
+      (sum, row) => sum + (row.calories ?? 0),
+      0,
+    ),
+  };
 
   const water = waterRes.data as WaterLogRow | null;
   if (water) {
@@ -322,35 +348,21 @@ export async function getDashboardData(
     activity.water_target = water.target_glasses;
   }
 
-  let activeProgram =
-    (activeProgramRes.data as UserProgramRow | null) ?? null;
+  let activeProgram = (activeProgramRes.data as UserProgramRow | null) ?? null;
 
-  // اگر آخرین خرید دوره، برنامه‌ی دیگری باشد، همان برنامه مبنای «امروز» می‌شود.
-  const recentOrders =
-    (recentOrdersRes.data as { id: string; placed_on: string }[] | null) ?? [];
-
-  let purchasedProgramId: string | null = null;
-  if (recentOrders.length > 0) {
-    const { data: purchasedItems } = await supabase
-      .from("order_items")
-      .select("order_id, program_id")
-      .in(
-        "order_id",
-        recentOrders.map((order) => order.id)
-      )
-      .not("program_id", "is", null);
-
-    const items = (purchasedItems as { order_id: string; program_id: string | null }[] | null) ?? [];
-    for (const order of recentOrders) {
-      const match = items.find(
-        (item) => item.order_id === order.id && item.program_id
-      );
-      if (match?.program_id) {
-        purchasedProgramId = match.program_id;
-        break;
-      }
-    }
-  }
+  // آخرین دوره‌ی خریداری‌شده مبنای «برنامه‌ی امروز» است و همان فهرست،
+  // گزینه‌های انتخاب برنامه در کارت «برنامه‌ی ورزشی من» را می‌سازد.
+  const purchasedCourses = (
+    await getPurchasedCourses(supabase, viewer.id)
+  ).filter((course) => course.status !== "cancelled");
+  const purchasedProgramId =
+    purchasedCourses.find((course) => course.programId)?.programId ?? null;
+  const programChoices = purchasedCourses.map((course) => ({
+    key: course.key,
+    title: course.title,
+    days: course.days,
+    exercises: course.exercises,
+  }));
 
   if (purchasedProgramId) {
     const { data: purchasedUserProgram } = await supabase
@@ -400,8 +412,8 @@ export async function getDashboardData(
           (Date.parse(`${today}T00:00:00Z`) -
             Date.parse(`${activeProgram.started_on}T00:00:00Z`)) /
             86400000 /
-            7
-        ) + 1
+            7,
+        ) + 1,
       )
     : 1;
 
@@ -479,14 +491,18 @@ export async function getDashboardData(
     }
   }
 
-  const weekSessions = (weekSessionsRes.data as WorkoutSessionRow[] | null) ?? [];
+  const weekSessions =
+    (weekSessionsRes.data as WorkoutSessionRow[] | null) ?? [];
   const weekly = Array.from({ length: 7 }, (_, index) => {
     const date = isoDaysAgoFrom(today, 6 - index);
     const daySessions = weekSessions.filter((s) => s.scheduled_on === date);
     const doneSessions = daySessions.filter((s) => s.status === "done");
     return {
       date,
-      calories: doneSessions.reduce((sum, s) => sum + (s.calories_burned ?? 0), 0),
+      calories: doneSessions.reduce(
+        (sum, s) => sum + sessionCalories(s),
+        0,
+      ),
       minutes: doneSessions.reduce((sum, s) => sum + (s.duration_min ?? 0), 0),
       sessions: doneSessions.length,
       done: doneSessions.length > 0,
@@ -529,7 +545,9 @@ export async function getDashboardData(
     if (dietDay?.id) {
       const { data: mealRows } = await supabase
         .from("diet_meals")
-        .select("id, title, meal_time, position, diet_meal_items(name, position)")
+        .select(
+          "id, title, meal_time, position, diet_meal_items(name, position)",
+        )
         .eq("diet_day_id", dietDay.id)
         .order("position", { ascending: true });
 
@@ -562,6 +580,7 @@ export async function getDashboardData(
     todayDayIsToday,
     todayExercises,
     activeProgram,
+    programChoices,
     weekNo,
     todayMeals,
     savedPlan: (savedPlanRes.data as SavedPlanRow | null) ?? null,
@@ -583,6 +602,7 @@ export type ProfilePageData = {
   latestMeasurement: BodyMeasurementRow | null;
 };
 
+/** نشست کاربر، تنظیمات اعلان و آخرین اندازه‌گیری. */
 export async function getProfilePageData(): Promise<ProfilePageData | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
@@ -606,6 +626,27 @@ export type WorkoutDay = {
   logs: ExerciseLogRow[];
 };
 
+/** حرکت یک دوره‌ی خریداری‌شده (برای نمایش مرحله‌به‌مرحله). */
+export type PurchasedExercise = {
+  id: string;
+  name: string;
+  sets: number | null;
+  reps: string | null;
+  restSeconds: number | null;
+  /** اگر ستون تصویر در program_exercises وجود داشته باشد */
+  imageUrl: string | null;
+};
+
+/** یک روز از برنامه‌ی خریداری‌شده همراه با حرکاتش. */
+export type PurchasedDay = {
+  id: string;
+  label: string;
+  focus: string;
+  isRest: boolean;
+  exercises: PurchasedExercise[];
+};
+
+/** دوره‌ی خریداری‌شده، استخراج‌شده از سفارش‌ها. */
 export type PurchasedCourse = {
   key: string;
   title: string;
@@ -614,8 +655,174 @@ export type PurchasedCourse = {
   programId: string | null;
   status: OrderRow["status"];
   placedOn: string;
+  exercises: PurchasedExercise[];
+  /** روزهای برنامه (هفته‌ی اول) هر کدام با حرکات همان روز */
+  days: PurchasedDay[];
+  /** کاربر این دوره را پسندیده است (course_reactions.liked) */
+  liked: boolean;
+  /** کاربر این دوره را ذخیره کرده است (course_reactions.saved) */
+  saved: boolean;
 };
 
+type Db = Awaited<ReturnType<typeof db>>;
+
+type CourseOrder = {
+  id: string;
+  code: string;
+  title: string;
+  status: OrderRow["status"];
+  placed_on: string;
+};
+
+/**
+ * دوره‌های خریداری‌شده‌ی کاربر از سفارش‌ها، همراه با حرکات واقعی هر برنامه.
+ * مشترک بین کارت «برنامه‌ی ورزشی من» داشبورد و فهرست دوره‌ها در صفحه‌ی تمرین.
+ */
+async function getPurchasedCourses(
+  supabase: Db,
+  userId: string,
+): Promise<PurchasedCourse[]> {
+  const { data: orderRows } = await supabase
+    .from("orders")
+    .select("id, code, title, kind, status, placed_on")
+    .eq("user_id", userId)
+    .eq("kind", "course")
+    .order("placed_on", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  const orders = (orderRows as CourseOrder[] | null) ?? [];
+  if (orders.length === 0) return [];
+
+  const { data: itemRows } = await supabase
+    .from("order_items")
+    .select("id, order_id, title, program_id")
+    .in(
+      "order_id",
+      orders.map((order) => order.id),
+    );
+
+  const items =
+    (itemRows as
+      | {
+          id: string;
+          order_id: string;
+          title: string;
+          program_id: string | null;
+        }[]
+      | null) ?? [];
+
+  const purchased: PurchasedCourse[] = [];
+  const seenTitles = new Set<string>();
+
+  for (const order of orders) {
+    const orderEntries = items.filter((item) => item.order_id === order.id);
+    const entries =
+      orderEntries.length > 0
+        ? orderEntries
+        : [
+            {
+              id: order.id,
+              order_id: order.id,
+              title: order.title,
+              program_id: null,
+            },
+          ];
+
+    for (const entry of entries) {
+      if (seenTitles.has(entry.title)) continue;
+      seenTitles.add(entry.title);
+      purchased.push({
+        key: `${order.id}:${entry.id}`,
+        title: entry.title,
+        orderCode: order.code,
+        orderId: order.id,
+        programId: entry.program_id,
+        status: order.status,
+        placedOn: order.placed_on,
+        exercises: [],
+        days: [],
+        liked: false,
+        saved: false,
+      });
+    }
+  }
+
+  const programIds = [
+    ...new Set(
+      purchased
+        .map((course) => course.programId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  if (programIds.length === 0) return purchased;
+
+  const { data: dayRows } = await supabase
+    .from("program_days")
+    .select("id, program_id, day_of_week, week_no, label, focus, is_rest")
+    .in("program_id", programIds)
+    .eq("week_no", 1)
+    .order("day_of_week", { ascending: true });
+
+  type PurchasedDayRow = {
+    id: string;
+    program_id: string;
+    day_of_week: number;
+    week_no: number;
+    label: string;
+    focus: string;
+    is_rest: boolean;
+  };
+
+  const days = (dayRows as PurchasedDayRow[] | null) ?? [];
+  if (days.length === 0) return purchased;
+
+  const { data: exerciseRows } = await supabase
+    .from("program_exercises")
+    .select("*")
+    .in(
+      "program_day_id",
+      days.map((day) => day.id),
+    )
+    .order("position", { ascending: true });
+
+  type PurchasedExerciseRow = ProgramExerciseRow & {
+    image_url?: string | null;
+  };
+
+  const exercises =
+    (exerciseRows as PurchasedExerciseRow[] | null) ?? [];
+
+  const toExercise = (row: PurchasedExerciseRow): PurchasedExercise => ({
+    id: row.id,
+    name: row.name,
+    sets: row.sets,
+    reps: row.reps,
+    restSeconds: row.rest_seconds,
+    imageUrl: row.image_url ?? null,
+  });
+
+  for (const course of purchased) {
+    if (!course.programId) continue;
+    const courseDays = days.filter(
+      (day) => day.program_id === course.programId,
+    );
+
+    course.days = courseDays.map((day) => ({
+      id: day.id,
+      label: day.label,
+      focus: day.focus,
+      isRest: day.is_rest,
+      exercises: exercises
+        .filter((row) => row.program_day_id === day.id)
+        .map(toExercise),
+    }));
+    course.exercises = course.days.flatMap((day) => day.exercises);
+  }
+
+  return purchased;
+}
+
+/** داده‌های صفحه‌ی برنامه‌های من. */
 export type WorkoutsData = {
   viewer: Viewer;
   today: string;
@@ -626,8 +833,11 @@ export type WorkoutsData = {
   archive: UserProgramRow[];
   purchased: PurchasedCourse[];
   savedPlans: SavedPlanRow[];
+  /** جلسه‌ی دستی امروز (بدون روز برنامه) برای نمایش وضعیت ثبت در صفحه */
+  manualSession: WorkoutSessionRow | null;
 };
 
+/** برنامه‌ی فعال، جلسات هفته، خریدها و برنامه‌های ذخیره‌شده. */
 export async function getWorkoutsData(): Promise<WorkoutsData | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
@@ -640,8 +850,8 @@ export async function getWorkoutsData(): Promise<WorkoutsData | null> {
     activeProgramRes,
     archiveRes,
     weekSessionsRes,
-    purchasesRes,
     savedPlansRes,
+    manualSessionRes,
   ] = await Promise.all([
     supabase
       .from("user_programs")
@@ -662,78 +872,49 @@ export async function getWorkoutsData(): Promise<WorkoutsData | null> {
       .gte("scheduled_on", weekStart)
       .lte("scheduled_on", today),
     supabase
-      .from("orders")
-      .select("id, code, title, kind, status, placed_on")
-      .eq("kind", "course")
-      .order("placed_on", { ascending: false }),
-    supabase
       .from("saved_plans")
       .select("*")
       .order("created_at", { ascending: false }),
+    // جلسه‌ی دستی امروز (program_day_id = null) برای وضعیت «ثبت شد».
+    // ایندکس یکتای جدول، NULL را تکراری نمی‌داند؛ پس کوئری با کاربر و ردیف
+    // آخر محدود می‌شود تا maybeSingle روی چند ردیف خطا ندهد.
+    supabase
+      .from("workout_sessions")
+      .select("*")
+      .eq("user_id", viewer.id)
+      .eq("scheduled_on", today)
+      .is("program_day_id", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const activeProgram =
     (activeProgramRes.data as UserProgramRow | null) ?? null;
   const archive = (archiveRes.data as UserProgramRow[] | null) ?? [];
-  const weekSessions = (weekSessionsRes.data as WorkoutSessionRow[] | null) ?? [];
+  const weekSessions =
+    (weekSessionsRes.data as WorkoutSessionRow[] | null) ?? [];
 
-  type CourseOrder = {
-    id: string;
-    code: string;
-    title: string;
-    status: OrderRow["status"];
-    placed_on: string;
-  };
+  const purchased = await getPurchasedCourses(supabase, viewer.id);
 
-  const courseOrders = (purchasesRes.data as CourseOrder[] | null) ?? [];
-  let courseItems: {
-    id: string;
-    order_id: string;
-    title: string;
-    program_id: string | null;
-  }[] = [];
+  // قلب و ذخیره‌ی کاربر روی خریدها؛ اگر جدول ساخته نشده باشد، همه خاموش است.
+  const { data: reactionRows } = await supabase
+    .from("course_reactions")
+    .select("course_key, liked, saved")
+    .eq("user_id", viewer.id);
 
-  if (courseOrders.length > 0) {
-    const { data: itemRows } = await supabase
-      .from("order_items")
-      .select("id, order_id, title, program_id")
-      .in(
-        "order_id",
-        courseOrders.map((order) => order.id)
-      );
-    courseItems = itemRows ?? [];
-  }
+  const reactions = new Map(
+    (
+      (reactionRows as
+        | Pick<CourseReactionRow, "course_key" | "liked" | "saved">[]
+        | null) ?? []
+    ).map((row) => [row.course_key, row] as const),
+  );
 
-  const purchased: PurchasedCourse[] = [];
-  const seenTitles = new Set<string>();
-
-  for (const order of courseOrders) {
-    const items = courseItems.filter((item) => item.order_id === order.id);
-    const entries =
-      items.length > 0
-        ? items
-        : [
-          {
-            id: order.id,
-            order_id: order.id,
-            title: order.title,
-            program_id: null,
-          },
-        ];
-
-    for (const entry of entries) {
-      if (seenTitles.has(entry.title)) continue;
-      seenTitles.add(entry.title);
-      purchased.push({
-        key: `${order.id}:${entry.id}`,
-        title: entry.title,
-        orderCode: order.code,
-        orderId: order.id,
-        programId: entry.program_id,
-        status: order.status,
-        placedOn: order.placed_on,
-      });
-    }
+  for (const course of purchased) {
+    const reaction = reactions.get(course.key);
+    course.liked = reaction?.liked ?? false;
+    course.saved = reaction?.saved ?? false;
   }
 
   const savedPlans = (savedPlansRes.data as SavedPlanRow[] | null) ?? [];
@@ -807,13 +988,15 @@ export async function getWorkoutsData(): Promise<WorkoutsData | null> {
       done: doneSessions.length,
       total: days.filter((d) => !d.day.is_rest).length,
       calories: doneSessions.reduce(
-        (sum, s) => sum + (s.calories_burned ?? 0),
-        0
+        (sum, s) => sum + sessionCalories(s),
+        0,
       ),
     },
     archive,
     purchased,
     savedPlans,
+    manualSession:
+      (manualSessionRes.data as WorkoutSessionRow | null) ?? null,
   };
 }
 
@@ -828,20 +1011,39 @@ export type NutritionData = {
   plan: DietPlanRow | null;
   days: DietDayRow[];
   logs: MealLogRow[];
+  /** لاگ‌های کل هفته‌ی جاری برای نمودار «نمای هفته» */
+  weekLogs: MealLogRow[];
   water: WaterLogRow | null;
   measurements: BodyMeasurementRow[];
 };
 
+/** بازه‌ی هفته‌ی فارسی (شنبه…جمعه) برای یک تاریخ YYYY-MM-DD */
+function persianWeekRange(dateISO: string) {
+  const date = new Date(`${dateISO}T00:00:00Z`);
+  const diff = (date.getUTCDay() + 1) % 7; // ۰=شنبه … ۶=جمعه
+  const start = new Date(date);
+  start.setUTCDate(start.getUTCDate() - diff);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: end.toISOString().slice(0, 10),
+  };
+}
+
+/** رژیم فعال، وعده‌های روز و لاگ‌های غذا و آب. */
 export async function getNutritionData(
-  dateISO?: string
+  dateISO?: string,
 ): Promise<NutritionData | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
 
   const supabase = await db();
   const today = isValidISODate(dateISO) ? dateISO : todayISO();
+  const week = persianWeekRange(today);
 
-  const [planRes, logsRes, waterRes, measurementsRes] = await Promise.all([
+  const [planRes, logsRes, weekLogsRes, waterRes, measurementsRes] =
+    await Promise.all([
     supabase
       .from("diet_plans")
       .select(
@@ -850,18 +1052,20 @@ export async function getNutritionData(
            id, diet_plan_id, day_of_week, target_calories, note,
            diet_meals (
              id, diet_day_id, position, title, meal_time, calories, macro_primary,
-             diet_meal_items ( id, meal_id, position, name, amount_text, calories )
+             diet_meal_items ( * )
            )
-         )`
+         )`,
       )
       .eq("is_published", true)
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle(),
+    supabase.from("meal_logs").select("*").eq("logged_on", today),
     supabase
       .from("meal_logs")
       .select("*")
-      .eq("logged_on", today),
+      .gte("logged_on", week.start)
+      .lte("logged_on", week.end),
     supabase
       .from("water_logs")
       .select("*")
@@ -886,17 +1090,17 @@ export async function getNutritionData(
 
   const plan: DietPlanRow | null = rawPlan
     ? {
-      id: rawPlan.id,
-      slug: rawPlan.slug,
-      title: rawPlan.title,
-      description: rawPlan.description,
-      nutritionist_name: rawPlan.nutritionist_name,
-      kind: rawPlan.kind,
-      target_calories: rawPlan.target_calories,
-      protein_pct: rawPlan.protein_pct,
-      carb_pct: rawPlan.carb_pct,
-      fat_pct: rawPlan.fat_pct,
-    }
+        id: rawPlan.id,
+        slug: rawPlan.slug,
+        title: rawPlan.title,
+        description: rawPlan.description,
+        nutritionist_name: rawPlan.nutritionist_name,
+        kind: rawPlan.kind,
+        target_calories: rawPlan.target_calories,
+        protein_pct: rawPlan.protein_pct,
+        carb_pct: rawPlan.carb_pct,
+        fat_pct: rawPlan.fat_pct,
+      }
     : null;
 
   const days: DietDayRow[] = (rawPlan?.diet_days ?? [])
@@ -917,7 +1121,7 @@ export async function getNutritionData(
           calories: meal.calories,
           macro_primary: meal.macro_primary,
           items: [...(meal.diet_meal_items ?? [])].sort(
-            (a, b) => a.position - b.position
+            (a, b) => a.position - b.position,
           ),
         })),
     }))
@@ -930,6 +1134,7 @@ export async function getNutritionData(
     plan,
     days,
     logs: (logsRes.data as MealLogRow[] | null) ?? [],
+    weekLogs: (weekLogsRes.data as MealLogRow[] | null) ?? [],
     water: (waterRes.data as WaterLogRow | null) ?? null,
     measurements: (measurementsRes.data as BodyMeasurementRow[] | null) ?? [],
   };
@@ -949,6 +1154,7 @@ export type ProgressWeekRow = {
   calories: number;
 };
 
+/** داده‌های صفحه‌ی پیشرفت. */
 export type ProgressData = {
   viewer: Viewer;
   today: string;
@@ -961,41 +1167,48 @@ export type ProgressData = {
   photos: ProgressPhotoRow[];
 };
 
+/** اندازه‌ها، رکوردها، گزارش‌های هفتگی و عکس‌های پیشرفت. */
 export async function getProgressData(): Promise<ProgressData | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
 
   const supabase = await db();
 
-  const [measurementsRes, recordsRes, reportsRes, programRes, sessionsRes, photos] =
-    await Promise.all([
-      supabase
-        .from("body_measurements")
-        .select("*")
-        .order("measured_on", { ascending: false })
-        .limit(24),
-      supabase
-        .from("personal_records")
-        .select("*")
-        .order("achieved_on", { ascending: false })
-        .limit(12),
-      supabase
-        .from("weekly_reports")
-        .select("*")
-        .order("week_started_on", { ascending: false })
-        .limit(8),
-      supabase
-        .from("user_programs")
-        .select("*")
-        .eq("status", "active")
-        .order("started_on", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("workout_sessions")
-        .select("id, status, scheduled_on, duration_min, calories_burned"),
-      getProgressPhotos(viewer.id),
-    ]);
+  const [
+    measurementsRes,
+    recordsRes,
+    reportsRes,
+    programRes,
+    sessionsRes,
+    photos,
+  ] = await Promise.all([
+    supabase
+      .from("body_measurements")
+      .select("*")
+      .order("measured_on", { ascending: false })
+      .limit(24),
+    supabase
+      .from("personal_records")
+      .select("*")
+      .order("achieved_on", { ascending: false })
+      .limit(12),
+    supabase
+      .from("weekly_reports")
+      .select("*")
+      .order("week_started_on", { ascending: false })
+      .limit(8),
+    supabase
+      .from("user_programs")
+      .select("*")
+      .eq("status", "active")
+      .order("started_on", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("workout_sessions")
+      .select("id, status, scheduled_on, duration_min, calories_burned"),
+    getProgressPhotos(viewer.id),
+  ]);
 
   type SessionLite = {
     id: string;
@@ -1012,38 +1225,48 @@ export async function getProgressData(): Promise<ProgressData | null> {
 
   // جدول پیشرفت هفتگی (۸ هفته‌ی اخیر، هفته‌ی فارسی شنبه…جمعه) از workout_sessions
   const thisWeekStart = weekStartISO(today);
-  const weeklyTable: ProgressWeekRow[] = Array.from({ length: 8 }, (_, index) => {
-    const weeksAgo = 7 - index;
-    const start = isoDaysAgoFrom(thisWeekStart, weeksAgo * 7);
-    const end = isoDaysAgoFrom(start, -6);
+  const weeklyTable: ProgressWeekRow[] = Array.from(
+    { length: 8 },
+    (_, index) => {
+      const weeksAgo = 7 - index;
+      const start = isoDaysAgoFrom(thisWeekStart, weeksAgo * 7);
+      const end = isoDaysAgoFrom(start, -6);
 
-    const rows = sessions.filter(
-      (session) => session.scheduled_on >= start && session.scheduled_on <= end
-    );
-    const doneRows = rows.filter((session) => session.status === "done");
+      const rows = sessions.filter(
+        (session) =>
+          session.scheduled_on >= start && session.scheduled_on <= end,
+      );
+      const doneRows = rows.filter((session) => session.status === "done");
 
-    let weekNo = index + 1;
-    if (activeProgram?.started_on) {
-      weekNo =
-        Math.floor(
-          (Date.parse(`${start}T00:00:00Z`) -
-            Date.parse(`${activeProgram.started_on}T00:00:00Z`)) /
-            86400000 /
-            7
-        ) + 1;
-      if (weekNo < 1) weekNo = 1;
-    }
+      let weekNo = index + 1;
+      if (activeProgram?.started_on) {
+        weekNo =
+          Math.floor(
+            (Date.parse(`${start}T00:00:00Z`) -
+              Date.parse(`${activeProgram.started_on}T00:00:00Z`)) /
+              86400000 /
+              7,
+          ) + 1;
+        if (weekNo < 1) weekNo = 1;
+      }
 
-    return {
-      weekNo,
-      start,
-      end,
-      done: doneRows.length,
-      total: rows.length,
-      minutes: doneRows.reduce((sum, row) => sum + (row.duration_min ?? 0), 0),
-      calories: doneRows.reduce((sum, row) => sum + (row.calories_burned ?? 0), 0),
-    };
-  });
+      return {
+        weekNo,
+        start,
+        end,
+        done: doneRows.length,
+        total: rows.length,
+        minutes: doneRows.reduce(
+          (sum, row) => sum + (row.duration_min ?? 0),
+          0,
+        ),
+        calories: doneRows.reduce(
+          (sum, row) => sum + sessionCalories(row),
+          0,
+        ),
+      };
+    },
+  );
 
   return {
     viewer,
@@ -1068,12 +1291,14 @@ export async function getProgressData(): Promise<ProgressData | null> {
 
 export type OrderWithItems = OrderRow & { items: OrderItemRow[] };
 
+/** داده‌های صفحه‌ی خریدهای من. */
 export type OrdersData = {
   viewer: Viewer;
   orders: OrderWithItems[];
   totals: { spend: number; active: number; invoices: number };
 };
 
+/** سفارش‌های کاربر بدون تکرار، همراه جمع‌های صفحه. */
 export async function getOrdersData(): Promise<OrdersData | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
@@ -1103,7 +1328,7 @@ export async function getOrdersData(): Promise<OrdersData | null> {
   const seenKeys = new Set<string>();
   const orders = allOrders.filter((order) => {
     const programId = items.find(
-      (item) => item.order_id === order.id && item.program_id
+      (item) => item.order_id === order.id && item.program_id,
     )?.program_id;
 
     const key = programId
@@ -1125,8 +1350,9 @@ export async function getOrdersData(): Promise<OrdersData | null> {
     })),
     totals: {
       spend: orders.reduce((sum, o) => sum + (o.price_toman ?? 0), 0),
-      active: orders.filter((o) => o.status === "active" || o.status === "waiting")
-        .length,
+      active: orders.filter(
+        (o) => o.status === "active" || o.status === "waiting",
+      ).length,
       invoices: orders.length,
     },
   };
@@ -1138,7 +1364,7 @@ export async function getOrdersData(): Promise<OrdersData | null> {
 
 export async function listNotifications(
   userId: string,
-  limit = 30
+  limit = 30,
 ): Promise<InAppNotificationRow[]> {
   const supabase = await db();
   const { data } = await supabase
@@ -1150,7 +1376,10 @@ export async function listNotifications(
   return (data as InAppNotificationRow[] | null) ?? [];
 }
 
-export async function countUnreadNotifications(userId: string): Promise<number> {
+/** تعداد اعلان‌های خوانده‌نشده. */
+export async function countUnreadNotifications(
+  userId: string,
+): Promise<number> {
   const supabase = await db();
   const { count } = await supabase
     .from("notifications")
@@ -1168,8 +1397,9 @@ export type SupportTicketWithMeta = SupportTicketRow & {
   messages: SupportTicketMessageRow[];
 };
 
+/** تیکت‌های کاربر با پیام‌های هر تیکت. */
 export async function getSupportTickets(
-  userId: string
+  userId: string,
 ): Promise<SupportTicketWithMeta[]> {
   const supabase = await db();
   const { data: ticketRows } = await supabase
@@ -1184,7 +1414,10 @@ export async function getSupportTickets(
   const { data: messageRows } = await supabase
     .from("support_ticket_messages")
     .select("*")
-    .in("ticket_id", tickets.map((t) => t.id))
+    .in(
+      "ticket_id",
+      tickets.map((t) => t.id),
+    )
     .order("created_at", { ascending: true });
 
   const messages = (messageRows as SupportTicketMessageRow[] | null) ?? [];
@@ -1204,6 +1437,7 @@ export type ShopData = {
   diets: DietPlanRow[];
 };
 
+/** دوره‌ها و رژیم‌های منتشرشده برای فروشگاه. */
 export async function getShopData(): Promise<ShopData> {
   const supabase = await db();
   const [programsRes, dietsRes] = await Promise.all([
@@ -1215,7 +1449,7 @@ export async function getShopData(): Promise<ShopData> {
     supabase
       .from("diet_plans")
       .select(
-        "id, slug, title, description, nutritionist_name, kind, target_calories, protein_pct, carb_pct, fat_pct, is_published"
+        "id, slug, title, description, nutritionist_name, kind, target_calories, protein_pct, carb_pct, fat_pct, is_published",
       )
       .eq("is_published", true)
       .order("created_at", { ascending: true }),
@@ -1225,6 +1459,42 @@ export async function getShopData(): Promise<ShopData> {
     programs: (programsRes.data as ProgramRow[] | null) ?? [],
     diets: (dietsRes.data as DietPlanRow[] | null) ?? [],
   };
+}
+
+/**
+ * چند برنامه‌ی تمرینی منتشرشده برای گالری صفحه‌ی اصلی.
+ * فقط ستون‌های لازم کارت خوانده می‌شوند تا حجم پاسخ کم بماند.
+ */
+export async function getHomePrograms(limit = 9): Promise<ProgramRow[]> {
+  const supabase = await db();
+  const { data } = await supabase
+    .from("programs")
+    .select(
+      "id, slug, title, description, coach_id, coach_name, goal, level, duration_weeks, sessions_count, price_toman, cover_url, is_published",
+    )
+    .eq("is_published", true)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  return (data as ProgramRow[] | null) ?? [];
+}
+
+/**
+ * چند مربی فعال برای بخش مربیان صفحه‌ی اصلی.
+ * ترتیب الفبا تا در هر رفرش ثابت بمانند.
+ */
+export async function getHomeCoaches(limit = 4): Promise<CoachRow[]> {
+  const supabase = await db();
+  const { data } = await supabase
+    .from("coaches")
+    .select(
+      "id, full_name, age, specialty, field_of_study, bio, avatar_url, is_active",
+    )
+    .eq("is_active", true)
+    .order("full_name", { ascending: true })
+    .limit(limit);
+
+  return (data as CoachRow[] | null) ?? [];
 }
 
 /* ------------------------------------------------------------------ */
@@ -1241,16 +1511,19 @@ function programsOfCoach(programs: ProgramRow[], coach: CoachRow) {
   });
 }
 
+/** مربی همراه تعداد دوره‌ها و تصویر کاور. */
 export type CoachListItem = CoachRow & {
   coursesCount: number;
   coverUrl: string | null;
 };
 
+/** داده‌های صفحه‌ی مربیان. */
 export type CoachesData = {
   coaches: CoachListItem[];
   totalCourses: number;
 };
 
+/** مربیان فعال و تعداد دوره‌های هر کدام. */
 export async function getCoachesData(): Promise<CoachesData> {
   const supabase = await db();
 
@@ -1277,18 +1550,21 @@ export async function getCoachesData(): Promise<CoachesData> {
       return {
         ...coach,
         coursesCount: courses.length,
-        coverUrl: courses.find((program) => program.cover_url)?.cover_url ?? null,
+        coverUrl:
+          courses.find((program) => program.cover_url)?.cover_url ?? null,
       };
     }),
     totalCourses: programs.length,
   };
 }
 
+/** داده‌های صفحه‌ی یک مربی. */
 export type CoachData = {
   coach: CoachRow;
   programs: ProgramRow[];
 };
 
+/** یک مربی همراه دوره‌هایش. */
 export async function getCoachData(id: string): Promise<CoachData | null> {
   if (!UUID_RE.test(id)) return null;
 
@@ -1311,25 +1587,33 @@ export async function getCoachData(id: string): Promise<CoachData | null> {
 
   return {
     coach,
-    programs: programsOfCoach((programsData as ProgramRow[] | null) ?? [], coach),
+    programs: programsOfCoach(
+      (programsData as ProgramRow[] | null) ?? [],
+      coach,
+    ),
   };
 }
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** روز برنامه همراه حرکاتش. */
 export type ProgramDayWithExercises = {
   day: ProgramDayRow;
   exercises: ProgramExerciseRow[];
 };
 
+/** جزئیات دوره: خود دوره، مربی و روزها. */
 export type ProgramDetail = {
   program: ProgramRow;
   coach: CoachRow | null;
   days: ProgramDayWithExercises[];
 };
 
-export async function getProgramDetail(id: string): Promise<ProgramDetail | null> {
+/** جزئیات یک دوره‌ی منتشرشده با روزها و حرکات. */
+export async function getProgramDetail(
+  id: string,
+): Promise<ProgramDetail | null> {
   if (!UUID_RE.test(id)) return null;
 
   const supabase = await db();
@@ -1380,7 +1664,7 @@ export async function getProgramDetail(id: string): Promise<ProgramDetail | null
       .select("*")
       .in(
         "program_day_id",
-        dayList.map((day) => day.id)
+        dayList.map((day) => day.id),
       )
       .order("position", { ascending: true });
 
@@ -1403,6 +1687,7 @@ export type DietDetail = {
   days: DietDayRow[];
 };
 
+/** جزئیات یک رژیم غذایی منتشرشده. */
 export async function getDietDetail(id: string): Promise<DietDetail | null> {
   if (!UUID_RE.test(id)) return null;
 
@@ -1416,9 +1701,9 @@ export async function getDietDetail(id: string): Promise<DietDetail | null> {
          id, diet_plan_id, day_of_week, target_calories, note,
          diet_meals (
            id, diet_day_id, position, title, meal_time, calories, macro_primary,
-           diet_meal_items ( id, meal_id, position, name, amount_text, calories )
+           diet_meal_items ( * )
          )
-       )`
+       )`,
     )
     .eq("id", id)
     .eq("is_published", true)
@@ -1466,7 +1751,7 @@ export async function getDietDetail(id: string): Promise<DietDetail | null> {
           calories: meal.calories,
           macro_primary: meal.macro_primary,
           items: [...(meal.diet_meal_items ?? [])].sort(
-            (a, b) => a.position - b.position
+            (a, b) => a.position - b.position,
           ),
         })),
     }))
@@ -1475,11 +1760,13 @@ export async function getDietDetail(id: string): Promise<DietDetail | null> {
   return { plan, days };
 }
 
+/** شناسه‌های برنامه و رژیم فعال کاربر. */
 export type UserPurchases = {
   activeProgramIds: string[];
   activeDietIds: string[];
 };
 
+/** خریدهای فعال کاربر برای نمایش برچسب خریداری‌شده. */
 export async function getUserPurchases(): Promise<UserPurchases | null> {
   const supabase = await db();
   const {
@@ -1501,12 +1788,12 @@ export async function getUserPurchases(): Promise<UserPurchases | null> {
   ]);
 
   return {
-    activeProgramIds: ((programsRes.data as { program_id: string }[] | null) ?? []).map(
-      (p) => p.program_id
-    ),
-    activeDietIds: ((dietsRes.data as { diet_plan_id: string }[] | null) ?? []).map(
-      (d) => d.diet_plan_id
-    ),
+    activeProgramIds: (
+      (programsRes.data as { program_id: string }[] | null) ?? []
+    ).map((p) => p.program_id),
+    activeDietIds: (
+      (dietsRes.data as { diet_plan_id: string }[] | null) ?? []
+    ).map((d) => d.diet_plan_id),
   };
 }
 
@@ -1523,6 +1810,7 @@ export type FitnessContentFilters = {
   perPage?: number;
 };
 
+/** یک صفحه از نتایج کتابخانه‌ی فیتنس. */
 export type FitnessContentPage = {
   items: FitnessContentRow[];
   total: number;
@@ -1533,13 +1821,17 @@ export type FitnessContentPage = {
 
 const PER_PAGE_DEFAULT = 9;
 
+/** جست‌وجو، فیلتر و صفحه‌بندی مطالب فیتنس. */
 export async function getFitnessContents(
-  filters: FitnessContentFilters = {}
+  filters: FitnessContentFilters = {},
 ): Promise<FitnessContentPage> {
   const supabase = await db();
 
   const page = Math.max(1, filters.page ?? 1);
-  const perPage = Math.max(1, Math.min(500, filters.perPage ?? PER_PAGE_DEFAULT));
+  const perPage = Math.max(
+    1,
+    Math.min(500, filters.perPage ?? PER_PAGE_DEFAULT),
+  );
   const start = (page - 1) * perPage;
 
   let query = supabase
@@ -1550,7 +1842,9 @@ export async function getFitnessContents(
 
   if (filters.search && filters.search.trim()) {
     const term = filters.search.trim();
-    query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%,content.ilike.%${term}%`);
+    query = query.or(
+      `title.ilike.%${term}%,description.ilike.%${term}%,content.ilike.%${term}%`,
+    );
   }
 
   if (filters.category && filters.category !== "all") {
@@ -1568,7 +1862,9 @@ export async function getFitnessContents(
   } else if (filters.sort === "title-desc") {
     query = query.order("title", { ascending: false });
   } else if (filters.sort === "category") {
-    query = query.order("category", { ascending: true }).order("title", { ascending: true });
+    query = query
+      .order("category", { ascending: true })
+      .order("title", { ascending: true });
   } else {
     query = query.order("created_at", { ascending: false });
   }
@@ -1588,7 +1884,10 @@ export async function getFitnessContents(
   return { items, total, page, perPage, totalPages };
 }
 
-export async function getFitnessContentById(id: string): Promise<FitnessContentRow | null> {
+/** یک مطلب منتشرشده بر اساس شناسه. */
+export async function getFitnessContentById(
+  id: string,
+): Promise<FitnessContentRow | null> {
   const supabase = await db();
   const { data, error } = await supabase
     .from("fitness_contents")
@@ -1606,7 +1905,7 @@ export async function getFitnessContentById(id: string): Promise<FitnessContentR
 /* ------------------------------------------------------------------ */
 
 export async function getProgressPhotos(
-  userId: string
+  userId: string,
 ): Promise<ProgressPhotoRow[]> {
   const supabase = await db();
   const { data } = await supabase
@@ -1624,6 +1923,7 @@ export async function getProgressPhotos(
 
 export type AdminUser = ProfileRow & { email: string | null };
 
+/** داده‌های پنل مدیریت. */
 export type AdminData = {
   users: AdminUser[];
   programs: ProgramRow[];
@@ -1631,19 +1931,41 @@ export type AdminData = {
   userPrograms: UserProgramRow[];
 };
 
+/** کاربران، دوره‌ها و سفارش‌ها برای پنل ادمین (فقط staff). */
 export async function getAdminData(): Promise<AdminData | null> {
   const viewer = await getViewer();
-  if (!viewer || !viewer.profile?.role || !["admin", "coach"].includes(viewer.profile.role)) {
+  if (
+    !viewer ||
+    !viewer.profile?.role ||
+    !["admin", "coach"].includes(viewer.profile.role)
+  ) {
     return null;
   }
 
   const supabase = await db();
-  const [usersRes, programsRes, ordersRes, userProgramsRes] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(100),
-    supabase.from("programs").select("*").order("created_at", { ascending: true }),
-    supabase.from("orders").select("*").order("placed_on", { ascending: false }).limit(50),
-    supabase.from("user_programs").select("*").order("started_on", { ascending: false }).limit(200),
-  ]);
+  const [usersRes, programsRes, ordersRes, userProgramsRes] = await Promise.all(
+    [
+      supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      supabase
+        .from("programs")
+        .select("*")
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("orders")
+        .select("*")
+        .order("placed_on", { ascending: false })
+        .limit(50),
+      supabase
+        .from("user_programs")
+        .select("*")
+        .order("started_on", { ascending: false })
+        .limit(200),
+    ],
+  );
 
   // ایمیل کاربران از auth.users قابل خواندن نیست؛ فقط پروفایل‌ها برمی‌گردند.
   const users = ((usersRes.data as ProfileRow[] | null) ?? []).map((p) => ({
@@ -1659,8 +1981,11 @@ export async function getAdminData(): Promise<AdminData | null> {
   };
 }
 
+/** آیا کاربر جاری نقش admin یا coach دارد. */
 export async function isAdmin(viewer: Viewer | null): Promise<boolean> {
-  return Boolean(viewer?.profile?.role && ["admin", "coach"].includes(viewer.profile.role));
+  return Boolean(
+    viewer?.profile?.role && ["admin", "coach"].includes(viewer.profile.role),
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -1672,8 +1997,10 @@ export type AdminProgramDay = {
   exercises: ProgramExerciseRow[];
 };
 
+/** دوره همراه روزها برای استودیوی محتوا. */
 export type AdminProgramDetail = ProgramRow & { days: AdminProgramDay[] };
 
+/** برنامه‌ها و مطالب برای استودیوی محتوا. */
 export type AdminContentData = {
   viewer: Viewer;
   programs: AdminProgramDetail[];
@@ -1683,7 +2010,11 @@ export type AdminContentData = {
 /** لیست کامل برنامه‌ها و مطالب برای استودیوی ادمین؛ فقط admin/coach. */
 export async function getAdminContentData(): Promise<AdminContentData | null> {
   const viewer = await getViewer();
-  if (!viewer || !viewer.profile?.role || !["admin", "coach"].includes(viewer.profile.role)) {
+  if (
+    !viewer ||
+    !viewer.profile?.role ||
+    !["admin", "coach"].includes(viewer.profile.role)
+  ) {
     return null;
   }
 
@@ -1728,7 +2059,7 @@ export async function getAdminContentData(): Promise<AdminContentData | null> {
       .map((day) => ({
         day,
         exercises: exerciseRows.filter(
-          (exercise) => exercise.program_day_id === day.id
+          (exercise) => exercise.program_day_id === day.id,
         ),
       })),
   }));

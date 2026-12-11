@@ -1,10 +1,15 @@
 "use client";
 
+/** پرسشنامه‌ی چندمرحله‌ای: جمع‌آوری هدف، بدن و ساخت برنامه. */
+
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/src/utils/supabase/client";
-import { completeOnboarding, type OnboardingInput } from "@/src/lib/dashboard/actions";
+import {
+  completeOnboarding,
+  type OnboardingInput,
+} from "@/src/lib/dashboard/actions";
 import { flushPendingOnboarding, stashOnboarding } from "./onboarding-storage";
 import {
   IconBarbell,
@@ -77,8 +82,7 @@ const goalPlans: Record<
   },
   fit: {
     title: "تناسب اندام کامل",
-    description:
-      "تعادل بین قدرت، استقامت و انعطاف برای بدنی آماده و سرحال.",
+    description: "تعادل بین قدرت، استقامت و انعطاف برای بدنی آماده و سرحال.",
     hint: "قدرت، استقامت و انعطاف متعادل.",
     icon: IconYoga,
   },
@@ -99,33 +103,38 @@ const activities: {
   description: string;
   icon: Icon;
 }[] = [
-    {
-      value: "low",
-      title: "کم‌تحرک",
-      description: "بیشتر روزها نشسته‌ام و تمرین منظمی ندارم.",
-      icon: IconWalk,
-    },
-    {
-      value: "medium",
-      title: "نسبتاً فعال",
-      description: "هفته‌ای ۱ تا ۳ بار فعالیت سبک دارم.",
-      icon: IconStretching,
-    },
-    {
-      value: "high",
-      title: "فعال",
-      description: "هفته‌ای ۳ تا ۵ بار تمرین می‌کنم.",
-      icon: IconRun,
-    },
-    {
-      value: "athlete",
-      title: "ورزشکار",
-      description: "تقریباً هر روز تمرین یا مسابقه دارم.",
-      icon: IconTrophy,
-    },
-  ];
+  {
+    value: "low",
+    title: "کم‌تحرک",
+    description: "بیشتر روزها نشسته‌ام و تمرین منظمی ندارم.",
+    icon: IconWalk,
+  },
+  {
+    value: "medium",
+    title: "نسبتاً فعال",
+    description: "هفته‌ای ۱ تا ۳ بار فعالیت سبک دارم.",
+    icon: IconStretching,
+  },
+  {
+    value: "high",
+    title: "فعال",
+    description: "هفته‌ای ۳ تا ۵ بار تمرین می‌کنم.",
+    icon: IconRun,
+  },
+  {
+    value: "athlete",
+    title: "ورزشکار",
+    description: "تقریباً هر روز تمرین یا مسابقه دارم.",
+    icon: IconTrophy,
+  },
+];
 
-const places: { value: Place; title: string; description: string; icon: Icon }[] = [
+const places: {
+  value: Place;
+  title: string;
+  description: string;
+  icon: Icon;
+}[] = [
   {
     value: "home",
     title: "خانه",
@@ -202,16 +211,18 @@ function OptionCard({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={`group flex w-full items-start gap-3 rounded-xl border p-4 text-right transition-all duration-200 ${selected
-        ? "border-[var(--hero-accent)] bg-[var(--dash-chip-bg)] shadow-[0_10px_30px_-22px_var(--hero-accent)]"
-        : "border-[var(--line)] bg-[var(--dash-surface)] hover:border-[var(--hero-accent)] hover:bg-[var(--dash-chip-bg)]"
-        }`}
+      className={`group flex w-full items-start gap-3 rounded-xl border p-4 text-right transition-all duration-200 ${
+        selected
+          ? "border-[var(--hero-accent)] bg-[var(--dash-chip-bg)] shadow-[0_10px_30px_-22px_var(--hero-accent)]"
+          : "border-[var(--line)] bg-[var(--dash-surface)] hover:border-[var(--hero-accent)] hover:bg-[var(--dash-chip-bg)]"
+      }`}
     >
       <span
-        className={`grid size-10 shrink-0 place-items-center rounded-lg border transition-colors ${selected
-          ? "border-[var(--hero-accent)] text-[var(--hero-accent)]"
-          : "border-[var(--line)] text-[var(--dash-muted)] group-hover:text-[var(--hero-accent)]"
-          }`}
+        className={`grid size-10 shrink-0 place-items-center rounded-lg border transition-colors ${
+          selected
+            ? "border-[var(--hero-accent)] text-[var(--hero-accent)]"
+            : "border-[var(--line)] text-[var(--dash-muted)] group-hover:text-[var(--hero-accent)]"
+        }`}
       >
         <IconComponent className="size-5" stroke={1.8} aria-hidden />
       </span>
@@ -253,10 +264,11 @@ function Pill({
       aria-checked={selected}
       aria-label={label}
       onClick={onClick}
-      className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${selected
-        ? "border-[var(--hero-accent)] bg-[var(--hero-accent)] text-[var(--hero-accent-ink)]"
-        : "border-[var(--line)] bg-[var(--dash-surface)] text-[var(--dash-ink)] hover:border-[var(--hero-accent)]"
-        }`}
+      className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+        selected
+          ? "border-[var(--hero-accent)] bg-[var(--hero-accent)] text-[var(--hero-accent-ink)]"
+          : "border-[var(--line)] bg-[var(--dash-surface)] text-[var(--dash-ink)] hover:border-[var(--hero-accent)]"
+      }`}
     >
       {children}
     </button>
@@ -285,6 +297,7 @@ function SummaryItem({
   );
 }
 
+/** پرسشنامه‌ی چندمرحله‌ای و ثبت نتیجه در پروفایل. */
 export function Questionnaire() {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -513,10 +526,11 @@ export function Questionnaire() {
                     role="radio"
                     aria-checked={answers.gender === "male"}
                     onClick={() => update("gender", "male")}
-                    className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${answers.gender === "male"
-                      ? "border-[var(--hero-accent)] bg-[var(--dash-chip-bg)] text-[var(--dash-ink)]"
-                      : "border-[var(--line)] bg-[var(--dash-surface)] text-[var(--dash-muted)] hover:border-[var(--hero-accent)]"
-                      }`}
+                    className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
+                      answers.gender === "male"
+                        ? "border-[var(--hero-accent)] bg-[var(--dash-chip-bg)] text-[var(--dash-ink)]"
+                        : "border-[var(--line)] bg-[var(--dash-surface)] text-[var(--dash-muted)] hover:border-[var(--hero-accent)]"
+                    }`}
                   >
                     <IconGenderMale className="size-4" aria-hidden />
                     آقا
@@ -526,10 +540,11 @@ export function Questionnaire() {
                     role="radio"
                     aria-checked={answers.gender === "female"}
                     onClick={() => update("gender", "female")}
-                    className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${answers.gender === "female"
-                      ? "border-[var(--hero-accent)] bg-[var(--dash-chip-bg)] text-[var(--dash-ink)]"
-                      : "border-[var(--line)] bg-[var(--dash-surface)] text-[var(--dash-muted)] hover:border-[var(--hero-accent)]"
-                      }`}
+                    className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
+                      answers.gender === "female"
+                        ? "border-[var(--hero-accent)] bg-[var(--dash-chip-bg)] text-[var(--dash-ink)]"
+                        : "border-[var(--line)] bg-[var(--dash-surface)] text-[var(--dash-muted)] hover:border-[var(--hero-accent)]"
+                    }`}
                   >
                     <IconGenderFemale className="size-4" aria-hidden />
                     خانم
@@ -550,7 +565,9 @@ export function Questionnaire() {
                     inputMode="numeric"
                     placeholder="۲۸"
                     value={answers.age}
-                    onChange={(event) => updateNumeric("age", event.target.value)}
+                    onChange={(event) =>
+                      updateNumeric("age", event.target.value)
+                    }
                     className={inputClass}
                   />
                 </div>
@@ -863,8 +880,9 @@ export function Questionnaire() {
           <button
             type="button"
             onClick={handleBack}
-            className={`btn-soft inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium ${step === 0 ? "invisible" : ""
-              }`}
+            className={`btn-soft inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium ${
+              step === 0 ? "invisible" : ""
+            }`}
           >
             <IconChevronRight className="size-4" aria-hidden />
             قبلی

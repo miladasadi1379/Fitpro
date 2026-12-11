@@ -1,5 +1,7 @@
 "use client";
 
+/** بخش خرید دوره: ثبت سفارش یا افزودن به سبد. */
+
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -11,6 +13,7 @@ import {
 
 import { addToCart, removeFromCart, useCart } from "@/src/lib/cart";
 
+/** دکمه‌های افزودن به سبد و خرید دوره. */
 export function ProgramPurchase({
   id,
   title,

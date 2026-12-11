@@ -1,3 +1,4 @@
+/** متادیتای مشترک دسته‌ها و سطوح کتابخانه فیتنس. */
 import {
   IconAlertTriangle,
   IconBarbell,

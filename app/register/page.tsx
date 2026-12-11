@@ -1,11 +1,14 @@
+/** صفحه ثبت‌نام. */
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = {
-  title: "ثبت‌نام | FitPro",
-  description: "ساخت حساب کاربری در FitPro",
+  title: "ساخت حساب کاربری",
+  description: "ساخت حساب کاربری در فیت‌پرو و شروع برنامه‌ی تمرینی و تغذیه.",
+  // صفحه‌ی ثبت‌نام ارزش جستجو ندارد.
+  robots: { index: false, follow: false },
 };
 
 export default function RegisterPage() {

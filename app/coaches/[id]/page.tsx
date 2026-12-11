@@ -1,3 +1,4 @@
+/** صفحه پروفایل یک مربی همراه دوره‌هایش. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,13 +17,39 @@ import { faNum } from "@/src/lib/dashboard/date";
 import { TomanPrice } from "@/src/components/ui/toman-price";
 import Breadcrumb from "@/src/components/ui/breadcrumb";
 import type { CoachRow, ProgramRow } from "@/src/lib/dashboard/types";
+import { pageMetadata, plainText } from "@/src/lib/site";
 import { CoachDetailSkeleton } from "../coaches-skeleton";
 
-export const metadata: Metadata = {
-  title: "پروفایل مربی | FitPro",
-  description: "تخصص، رشته‌ی تحصیلی و دوره‌های منتشرشده‌ی مربی",
-};
+/** عنوان و توضیح پروفایل از داده‌ی مربی ساخته می‌شود. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await connection();
 
+  const { id } = await params;
+  const data = await getCoachData(id);
+
+  if (!data) {
+    return { title: "مربی پیدا نشد", robots: { index: false, follow: false } };
+  }
+
+  const { coach, programs } = data;
+  const specialty = coach.specialty ? `، ${coach.specialty}` : "";
+
+  return pageMetadata({
+    title: `${coach.full_name} — مربی فیت‌پرو`,
+    description:
+      plainText(coach.bio) ||
+      `پروفایل ${coach.full_name}${specialty} در فیت‌پرو؛ ${faNum(programs.length)} دوره‌ی منتشرشده.`,
+    path: `/coaches/${coach.id}`,
+    image: coach.avatar_url || undefined,
+    type: "profile",
+  });
+}
+
+/** دریافت مربی از پارامتر مسیر و رندر پروفایل یا ۴۰۴. */
 export default function CoachPage({
   params,
 }: {
@@ -35,11 +62,7 @@ export default function CoachPage({
   );
 }
 
-async function CoachContent({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function CoachContent({ params }: { params: Promise<{ id: string }> }) {
   await connection();
 
   const { id } = await params;
@@ -205,14 +228,14 @@ function CourseCard({ program }: { program: ProgramRow }) {
         style={
           program.cover_url
             ? {
-              backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.15), rgba(5,15,10,0.6)), url(${program.cover_url})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }
+                backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.15), rgba(5,15,10,0.6)), url(${program.cover_url})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }
             : {
-              backgroundImage:
-                "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)",
-            }
+                backgroundImage:
+                  "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)",
+              }
         }
       >
         <div

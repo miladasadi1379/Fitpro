@@ -1,3 +1,4 @@
+/** صفحه جزئیات رژیم همراه امکان خرید. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,13 +17,33 @@ import type { DietDayRow, DietPlanRow } from "@/src/lib/dashboard/types";
 import { faNum } from "@/src/lib/dashboard/date";
 import { TomanPrice } from "@/src/components/ui/toman-price";
 import Breadcrumb from "@/src/components/ui/breadcrumb";
+import { pageMetadata, plainText } from "@/src/lib/site";
 import { DietPurchase } from "./diet-purchase";
 import { DietDetailSkeleton } from "./diet-skeleton";
 
-export const metadata: Metadata = {
-  title: "رژیم غذایی | FitPro",
-  description: "جزئیات برنامه‌ی غذایی، وعده‌ها و کالری روزانه",
-};
+/** عنوان و توضیح صفحه از خود رژیم ساخته می‌شود. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await connection();
+
+  const { id } = await params;
+  const data = await getDietDetail(id);
+
+  if (!data) {
+    return { title: "رژیم پیدا نشد", robots: { index: false, follow: false } };
+  }
+
+  return pageMetadata({
+    title: data.plan.title,
+    description:
+      plainText(data.plan.description) ||
+      `جزئیات برنامه‌ی غذایی ${data.plan.title}، وعده‌ها و کالری روزانه در فیت‌پرو.`,
+    path: `/shop/diet/${data.plan.id}`,
+  });
+}
 
 const dayNames = [
   "شنبه",
@@ -46,6 +67,7 @@ const macroLabels: Record<string, string> = {
   fat: "چربی",
 };
 
+/** جزئیات رژیم و وضعیت خرید کاربر. */
 export default function DietPage({
   params,
 }: {
@@ -71,9 +93,7 @@ async function DietContent({ params }: { params: Promise<{ id: string }> }) {
 
   const purchased = (purchases?.activeDietIds ?? []).includes(data.plan.id);
 
-  return (
-    <DietDetail plan={data.plan} days={data.days} purchased={purchased} />
-  );
+  return <DietDetail plan={data.plan} days={data.days} purchased={purchased} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -125,7 +145,11 @@ function DietDetail({
               }}
             />
             <div className="absolute inset-0 flex items-center justify-center">
-              <IconSalad size={72} stroke={1.2} className="text-white/85 drop-shadow-xl" />
+              <IconSalad
+                size={72}
+                stroke={1.2}
+                className="text-white/85 drop-shadow-xl"
+              />
             </div>
             <div className="absolute inset-x-5 bottom-5">
               <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/25 backdrop-blur-sm">
@@ -163,7 +187,11 @@ function DietDetail({
                 </div>
               </div>
 
-              <DietPurchase id={plan.id} title={plan.title} purchased={purchased} />
+              <DietPurchase
+                id={plan.id}
+                title={plan.title}
+                purchased={purchased}
+              />
             </div>
           </div>
         </article>
@@ -190,7 +218,9 @@ function DietDetail({
               <div>
                 <p className="dash-muted text-[10px]">کالری هدف</p>
                 <p className="dash-heading text-[12px] font-bold">
-                  {plan.target_calories ? `${faNum(plan.target_calories)} کالری` : "—"}
+                  {plan.target_calories
+                    ? `${faNum(plan.target_calories)} کالری`
+                    : "—"}
                 </p>
               </div>
             </div>
@@ -204,7 +234,11 @@ function DietDetail({
               </div>
             </div>
             <div className="flex items-center gap-2.5 rounded-xl border border-[var(--dash-line)] p-3">
-              <IconToolsKitchen2 size={17} stroke={1.9} className="dash-muted" />
+              <IconToolsKitchen2
+                size={17}
+                stroke={1.9}
+                className="dash-muted"
+              />
               <div>
                 <p className="dash-muted text-[10px]">تعداد روزهای برنامه</p>
                 <p className="dash-heading text-[12px] font-bold">
@@ -252,7 +286,8 @@ function DietDetail({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="dash-heading text-[13px] font-extrabold">
-                      {dayNames[day.day_of_week] ?? `روز ${day.day_of_week + 1}`}
+                      {dayNames[day.day_of_week] ??
+                        `روز ${day.day_of_week + 1}`}
                     </p>
                     <div className="dash-muted flex flex-wrap items-center gap-2 text-[10px]">
                       <span className="dash-chip rounded-md px-2 py-0.5">
@@ -281,7 +316,10 @@ function DietDetail({
                             <p className="dash-heading text-[12px] font-bold">
                               {meal.title}
                               {meal.meal_time && (
-                                <span className="dash-muted font-normal" dir="ltr">
+                                <span
+                                  className="dash-muted font-normal"
+                                  dir="ltr"
+                                >
                                   {" "}
                                   — {meal.meal_time.slice(0, 5)}
                                 </span>

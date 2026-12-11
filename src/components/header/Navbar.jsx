@@ -1,14 +1,16 @@
 'use client'
 import Link from "next/link";
 import { useTheme, } from "next-themes"
-import { IconUser, IconUserMinus, IconHome2, IconLogin, IconShoppingBag, IconLogout2, IconLayoutDashboard, IconTallymark4, IconBarbell } from "@tabler/icons-react"
+import {
+    IconUser, IconUserMinus, IconHome2, IconLogin, IconShoppingBag,
+    IconLogout2, IconLayoutDashboard, IconBarbell, IconJumpRope
+} from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -18,8 +20,9 @@ import logoLight from '@/public/brand/fitpro-logo.svg'
 import Image from "next/image";
 import { createClient } from "@/src/utils/supabase/client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useCartCount } from "@/src/lib/cart";
+import { useMounted } from "@/src/lib/use-mounted";
 import { toast } from "sonner";
 
 // یک نمونه‌ی مشترک؛ بیرون از بدنه‌ی کامپوننت تا هر رندر کلاینت جدید نسازد
@@ -27,17 +30,20 @@ const supabase = createClient()
 
 export default function Nav() {
     const router = useRouter();
+    const pathname = usePathname();
+    const isActive = (href) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const cartCount = useCartCount();
     const { resolvedTheme } = useTheme()
-    const [mounted, setMounted] = useState(false)
+    // تم فقط در مرورگر معلوم است؛ تا پایان mount لوگوی روشن رندر می‌شود
+    // تا خروجی سرور و کلاینت یکی بماند (خطای hydration)
+    const mounted = useMounted()
     const cartLabel = cartCount > 0 ? `سبد خرید، ${cartCount} مورد` : "سبد خرید";
 
     // console.log('user:', user)
     useEffect(() => {
         let active = true;
-        setMounted(true)
 
         // کاربر فعلی را می‌گیریم؛ getUser به‌جای getSession امن است (توکن را اعتبارسنجی می‌کند)
         supabase.auth.getUser().then(({ data }) => {
@@ -58,21 +64,20 @@ export default function Nav() {
             active = false;
             subscription.unsubscribe();
         };
-    }, [supabase]);
+    }, []);
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
         setUser(null);
         toast.success('خارج شدید...')
-        router.push('/login');
         router.refresh();
     };
     const isDark = mounted && resolvedTheme === 'dark'
-
+    const mobile = 'absolute top-9 left-4'
     return (
         <>
             {/* Navbar Pc Size */}
-            <nav className="max-sm:hidden max-md:hidden navbarTop navbar-shell BYekan font-bold p-5 rounded-full backdrop-blur-3xl bg-red-400">
+            <nav className="max-sm:hidden max-md:hidden max-sm:absolute  navbarTop navbar-shell BYekan font-bold p-5 rounded-full backdrop-blur-3xl bg-red-400">
                 <div className="nav-content overflow-y-auto scroll-smooth text-xl">
 
                     <Link href="/" className="max-sm:hidden ">
@@ -80,10 +85,10 @@ export default function Nav() {
                     </Link>
                     <ul className="nav-links text-2xl " aria-hidden="true" >
                         <li className="max-sm:flex max-sm:flex-1" >
-                            <a href="/" className="navLink text-xl dark:text-amber-50">صفحه اصلی</a>
+                            <Link href="/" className="navLink text-xl dark:text-amber-50">صفحه اصلی</Link>
                         </li>
                         <li className="max-sm:flex max-sm:flex-1">
-                            <a href="/shop" className="navLink text-xl dark:text-amber-50">دوره ها</a>
+                            <Link href="/shop" className="navLink text-xl dark:text-amber-50">دوره ها</Link>
                         </li>
                         <li className="max-sm:flex max-sm:flex-1">
                             <Link href="/fitness" className="navLink text-xl dark:text-amber-50">فیتنس</Link>
@@ -127,61 +132,68 @@ export default function Nav() {
             </nav>
 
             {/* NavPhoneSize */}
-            <nav className="md:hidden navbarB navbar-shell p-5 rounded-full overflow-hidden">
-                <div className="nav-content overflow-y-auto scroll-smooth ">
-                    <ul className="nav-links TextDarkG flexC mx-auto"  >
-                        <li className="max-sm:flex max-sm:flex-1 mx-1">
-                            <Button variant='outline' className="nav-btn ml-1 p-1 size-13 rounded-4xl">
-                                <a href="#">
-                                    <IconHome2 className=" size-8" />
-                                </a>
-                            </Button>
+            <nav className="md:hidden navbarB navbar-shell p-1 rounded-full overflow-hidden">
+                <div className="nav-content overflow-hidden">
+                    <ul className="nav-links TextDarkG w-full justify-center overflow-hidden gap-1">
+                        <li className="flex justify-center">
+                            <Link
+                                href="/"
+                                aria-current={isActive("/") ? "page" : undefined}
+                                className={`nav-btn flex flex-col items-center justify-center gap-0.5 size-14 rounded-4xl overflow-hidden text-xs ${isActive("/") ? "bg-[var(--nav-accent-bg)] text-[var(--nav-accent-ink)]" : ""}`}
+                            >
+                                <IconHome2 className="size-8" />
+                                <span>خانه</span>
+                            </Link>
                         </li>
-                        <li className="max-sm:flex max-sm:flex-1 mx-1">
-                            <Button variant='outline' className="nav-btn ml-1 p-1 size-13 rounded-4xl">
-                                <a href="#">
-                                    < IconBarbell className=" size-8" />
-                                </a>
-                            </Button>
+                        <li className="flex justify-center">
+                            <Link
+                                href="/fitness"
+                                aria-current={isActive("/fitness") ? "page" : undefined}
+                                className={`nav-btn flex flex-col items-center justify-center gap-0.5 size-14 rounded-4xl overflow-hidden text-xs ${isActive("/fitness") ? "bg-[var(--nav-accent-bg)] text-[var(--nav-accent-ink)]" : ""}`}
+                            >
+                                <IconBarbell className="size-8" />
+                                <span>فیتنس</span>
+                            </Link>
                         </li>
-                        <li className="max-sm:flex max-sm:flex-1 mx-1">
+                        <li className="flex justify-center">
                             <Button
                                 aria-label={cartLabel}
                                 title="سبد خرید"
-                                size="icon-sm"
                                 variant='outline'
-                                className="nav-btn relative ml-1 p-1 size-13 rounded-4xl"
+                                className={`nav-btn relative flex flex-col items-center justify-center gap-0.5 size-14 rounded-4xl overflow-hidden text-xs ${isActive("/shop") ? "bg-[var(--nav-accent-bg)] text-[var(--nav-accent-ink)]" : ""}`}
                                 onClick={() => router.push("/shop#shop-cart")}
                             >
-                                <IconShoppingBag className=" size-8" />
+                                <IconShoppingBag className="size-8" />
+                                <span>فروشگاه</span>
                                 {cartCount > 0 && (
-                                    <Badge className="bgDarkG TextWG size-6 absolute top-0 left-0">
+                                    <Badge className="bgDarkG TextWG size-5 absolute top-0 left-0 text-[10px]">
                                         {cartCount.toLocaleString("fa-IR")}
                                     </Badge>
                                 )}
                             </Button>
                         </li>
-                        <li className="max-sm:flex max-sm:flex-1 mx-1">
-                            <ModeToggle className="size-13" iconClassName="size-8" />
+
+                        <li className="flex justify-center">
+                            <ModeToggle
+                                label="تم"
+                                className="nav-btn relative flex flex-col items-center justify-center gap-0.5 size-14 rounded-4xl overflow-hidden text-xs hover:no-underline"
+                                iconClassName="size-8"
+                            />
                         </li>
-                        <li className="max-sm:flex max-sm:flex-1 mx-1">
+
+                        <li className="flex justify-center">
                             {
                                 loading ? (
-                                    <div className="nav-btn size-13 rounded-4xl animate-pulse bg-muted" />
+                                    <div className="nav-btn size-14 rounded-4xl animate-pulse bg-muted" />
                                 ) : user ? (
-                                    <MenuLogin user={user} onLogout={handleLogout} />
+                                    <MenuLogin mobile={mobile} user={user} onLogout={handleLogout} />
                                 ) : (
                                     <Link
                                         href='/login'
+                                        className="nav-btn flex flex-col items-center justify-center gap-0.5 size-14 rounded-4xl overflow-hidden text-xs"
                                     >
-                                        <Button
-                                            aria-label="ورود"
-                                            size="icon-sm"
-                                            variant='outline'
-                                            className="nav-btn relative ml-1 p-1 size-13 rounded-4xl"
-                                        >
-                                            <IconLogin className=" size-8 TextDarkG" />
-                                        </Button>
+                                        <IconLogin className="size-8 TextDarkG" />
+                                        <span>ورود</span>
                                     </Link>
                                 )
                             }
@@ -194,21 +206,19 @@ export default function Nav() {
 }
 
 // after login icon
-export function MenuLogin({ user, onLogout }) {
-    const name = user?.user_metadata?.name || user?.email || 'کاربر';
-
+export function MenuLogin({ onLogout }) {
     return (
-        <DropdownMenu>
+        <DropdownMenu >
             <DropdownMenuTrigger render={
-                <Button aria-label="پروفایل" variant='outline' className="nav-btn max-sm:size-13 md:size-13 rounded-4xl">
-                    <IconUser className=" size-8" />
+                <Button aria-label="پروفایل"
+                    variant='outline'
+                    className="nav-btn m-0 max-sm:flex max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-0.5 max-sm:size-17 max-sm:overflow-hidden max-sm:text-xs md:size-13 rounded-4xl ">
+                    <IconUser className="size-10 max-sm:size-8" />
+                    <span className="md:hidden">پروفایل</span>
                 </Button>
+
             } />
-            <DropdownMenuContent className=' p-5 min-w-md max-sm:mb-5 md:mt-7 font-display hero-sudrface rounded-2xl navbar-shell max-sm:mx-4'>
-                <DropdownMenuLabel className="p-3 text-sm ">
-                    {name} خوش آمدید...
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator className="nav-menu-sep" />
+            <DropdownMenuContent className='shadow-2xl p-3 max-sm:min-w-sm  min-w-md max-sm:mb-5 md:mt-7 font-display hero-sudrface rounded-2xl navbar-shell max-sm:mx-4'>
                 <DropdownMenuItem asChild className='nav-menu-item p-4 cursor-pointer flex justify-between'>
                     <Link href="/dashboard" className="flex w-full items-center justify-between">
                         داشبورد
@@ -218,7 +228,7 @@ export function MenuLogin({ user, onLogout }) {
                 <DropdownMenuItem asChild className='nav-menu-item p-4 cursor-pointer flex justify-between'>
                     <Link href="/dashboard/workouts" className="flex w-full items-center justify-between">
                         برنامه های من
-                        <IconTallymark4 className=" size-8" />
+                        <IconJumpRope className=" size-8" />
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="nav-menu-sep" />

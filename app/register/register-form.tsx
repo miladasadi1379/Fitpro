@@ -1,5 +1,7 @@
 "use client";
 
+/** فرم ثبت‌نام: اعتبارسنجی ورودی و ساخت حساب. */
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -120,7 +122,9 @@ export function RegisterForm() {
 
     // ادمین/مربی بدون پرسشنامه مستقیم به پروفایل داشبورد می‌رود.
     const isStaff = role === "admin" || role === "coach";
-    router.push(isStaff ? "/dashboard/profile" : onboarded ? "/dashboard" : "/quiz");
+    router.push(
+      isStaff ? "/admin/dashboard" : onboarded ? "/dashboard" : "/quiz",
+    );
     router.refresh();
   }
 
@@ -284,7 +288,9 @@ export function RegisterForm() {
           <CircleCheck className="size-7 text-[var(--hero-accent)]" />
         </span>
         <div>
-          <h2 className="text-lg font-bold text-foreground">کد تأیید را وارد کن</h2>
+          <h2 className="text-lg font-bold text-foreground">
+            کد تأیید را وارد کن
+          </h2>
           <p className="text-sm text-muted-foreground leading-relaxed mt-1">
             کد ۶‌رقمی به{" "}
             <span dir="ltr" className="font-medium text-foreground Inter">
@@ -384,7 +390,10 @@ export function RegisterForm() {
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="password" className="text-sm font-medium text-foreground">
+        <label
+          htmlFor="password"
+          className="text-sm font-medium text-foreground"
+        >
           رمز عبور
         </label>
         <div className="relative">
@@ -406,7 +415,11 @@ export function RegisterForm() {
             aria-label={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
             className="absolute inset-y-0 left-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
           >
-            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            {showPassword ? (
+              <EyeOff className="size-4" />
+            ) : (
+              <Eye className="size-4" />
+            )}
           </button>
         </div>
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs max-sm:grid max-sm:grid-cols-2">
@@ -416,7 +429,9 @@ export function RegisterForm() {
               <li
                 key={rule.id}
                 className={`flex items-center gap-1 transition-colors ${
-                  isPassed ? "text-[var(--hero-accent)]" : "text-muted-foreground"
+                  isPassed
+                    ? "text-[var(--hero-accent)]"
+                    : "text-muted-foreground"
                 }`}
               >
                 {isPassed ? (
@@ -433,7 +448,10 @@ export function RegisterForm() {
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="confirm" className="text-sm font-medium text-foreground">
+        <label
+          htmlFor="confirm"
+          className="text-sm font-medium text-foreground"
+        >
           تکرار رمز عبور
         </label>
         <div className="relative">
@@ -455,7 +473,11 @@ export function RegisterForm() {
             aria-label={showConfirm ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
             className="absolute inset-y-0 left-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
           >
-            {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            {showConfirm ? (
+              <EyeOff className="size-4" />
+            ) : (
+              <Eye className="size-4" />
+            )}
           </button>
         </div>
         <FieldError message={errors.confirm} />
@@ -473,8 +495,8 @@ export function RegisterForm() {
           <span>
             من مربی هستم
             <span className="block text-xs text-muted-foreground">
-              با این حساب می‌توانی در بخش مربیان دوره منتشر کنی. با ثبت‌نام
-              گوگل این نقش فعلاً اعمال نمی‌شود و باید از پنل ادمین تغییر کند.
+              با این حساب می‌توانی در بخش مربیان دوره منتشر کنی. با ثبت‌نام گوگل
+              این نقش فعلاً اعمال نمی‌شود و باید از پنل ادمین تغییر کند.
             </span>
           </span>
         </label>
@@ -491,7 +513,10 @@ export function RegisterForm() {
             aria-invalid={Boolean(errors.terms)}
           />
           <span>
-            <Link href="/terms" className="text-[var(--hero-accent)] hover:underline">
+            <Link
+              href="/terms"
+              className="text-[var(--hero-accent)] hover:underline"
+            >
               قوانین و مقررات
             </Link>{" "}
             فیت‌پرو را می‌پذیرم.

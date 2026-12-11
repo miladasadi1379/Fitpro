@@ -1,5 +1,7 @@
 "use client";
 
+/** کلاینت فهرست مربیان: کارت‌ها، فیلتر و حالت خالی. */
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -60,6 +62,7 @@ const SORT_OPTIONS: { value: CoachSort; label: string }[] = [
   { value: "age-desc", label: "بیشترین سن" },
 ];
 
+/** نمایش کارت مربیان (سمت کلاینت). */
 export function CoachesClient({ data }: { data: CoachesData }) {
   const [query, setQuery] = useState("");
   const [specialty, setSpecialty] = useState<string | null>(null);
@@ -91,9 +94,12 @@ export function CoachesClient({ data }: { data: CoachesData }) {
       a.full_name.localeCompare(b.full_name, "fa");
 
     return filtered.sort((a, b) => {
-      if (sort === "courses") return b.coursesCount - a.coursesCount || byName(a, b);
-      if (sort === "age-asc") return (a.age ?? 999) - (b.age ?? 999) || byName(a, b);
-      if (sort === "age-desc") return (b.age ?? -1) - (a.age ?? -1) || byName(a, b);
+      if (sort === "courses")
+        return b.coursesCount - a.coursesCount || byName(a, b);
+      if (sort === "age-asc")
+        return (a.age ?? 999) - (b.age ?? 999) || byName(a, b);
+      if (sort === "age-desc")
+        return (b.age ?? -1) - (a.age ?? -1) || byName(a, b);
       return byName(a, b);
     });
   }, [data.coaches, query, specialty, sort]);
@@ -120,8 +126,8 @@ export function CoachesClient({ data }: { data: CoachesData }) {
                 مربیان و دوره‌هایشان
               </h1>
               <p className="dash-muted mt-2 text-xs leading-relaxed md:text-sm">
-                پروفایل مربی‌ها را ببین: تخصص، رشته‌ی تحصیلی و همه‌ی دوره‌هایی که
-                منتشر کرده‌اند. روی هر مربی بزن تا وارد صفحه‌اش شوی.
+                پروفایل مربی‌ها را ببین: تخصص، رشته‌ی تحصیلی و همه‌ی دوره‌هایی
+                که منتشر کرده‌اند. روی هر مربی بزن تا وارد صفحه‌اش شوی.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <Link
@@ -164,7 +170,10 @@ export function CoachesClient({ data }: { data: CoachesData }) {
         </section>
 
         {/* جستجو و فیلتر تخصص */}
-        <div id="coaches-list" className="dash-card overflow-hidden rounded-3xl">
+        <div
+          id="coaches-list"
+          className="dash-card overflow-hidden rounded-3xl"
+        >
           <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-md">
               <IconSearch
@@ -244,10 +253,11 @@ export function CoachesClient({ data }: { data: CoachesData }) {
                   setPage(1);
                 }}
                 aria-pressed={specialty === null}
-                className={`rounded-full px-3.5 py-2 text-[11px] font-bold transition ${specialty === null
-                  ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
-                  : "dash-muted hover:bg-[var(--dash-chip-bg)]"
-                  }`}
+                className={`rounded-full px-3.5 py-2 text-[11px] font-bold transition ${
+                  specialty === null
+                    ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
+                    : "dash-muted hover:bg-[var(--dash-chip-bg)]"
+                }`}
               >
                 همه
                 <span className="ms-1.5 text-[10px] opacity-70">
@@ -258,7 +268,7 @@ export function CoachesClient({ data }: { data: CoachesData }) {
               {specialties.map((value) => {
                 const active = specialty === value;
                 const count = data.coaches.filter(
-                  (coach) => coach.specialty?.trim() === value
+                  (coach) => coach.specialty?.trim() === value,
                 ).length;
 
                 return (
@@ -270,10 +280,11 @@ export function CoachesClient({ data }: { data: CoachesData }) {
                       setPage(1);
                     }}
                     aria-pressed={active}
-                    className={`rounded-full px-3.5 py-2 text-[11px] font-bold transition ${active
-                      ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
-                      : "dash-muted hover:bg-[var(--dash-chip-bg)]"
-                      }`}
+                    className={`rounded-full px-3.5 py-2 text-[11px] font-bold transition ${
+                      active
+                        ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
+                        : "dash-muted hover:bg-[var(--dash-chip-bg)]"
+                    }`}
                   >
                     {value}
                     <span className="ms-1.5 text-[10px] opacity-70">
@@ -309,14 +320,14 @@ export function CoachesClient({ data }: { data: CoachesData }) {
                   style={
                     coach.coverUrl
                       ? {
-                        backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.1), rgba(5,15,10,0.65)), url(${coach.coverUrl})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }
+                          backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.1), rgba(5,15,10,0.65)), url(${coach.coverUrl})`,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                        }
                       : {
-                        backgroundImage:
-                          "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)",
-                      }
+                          backgroundImage:
+                            "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)",
+                        }
                   }
                 >
                   <div
@@ -340,7 +351,10 @@ export function CoachesClient({ data }: { data: CoachesData }) {
 
                 <div className="flex flex-1 flex-col gap-3 p-4">
                   <div className="flex items-center gap-3">
-                    <CoachAvatar name={coach.full_name} avatarUrl={coach.avatar_url} />
+                    <CoachAvatar
+                      name={coach.full_name}
+                      avatarUrl={coach.avatar_url}
+                    />
                     <div className="min-w-0">
                       <p className="dash-heading truncate text-[12px] font-bold">
                         {coach.specialty || "تخصص ثبت نشده"}
@@ -386,8 +400,9 @@ export function CoachesClient({ data }: { data: CoachesData }) {
             className="dash-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3"
           >
             <p className="dash-muted text-[11px] font-bold">
-              نمایش {faNum(start + 1)} تا {faNum(Math.min(start + PAGE_SIZE, coaches.length))}{" "}
-              از {faNum(coaches.length)} مربی
+              نمایش {faNum(start + 1)} تا{" "}
+              {faNum(Math.min(start + PAGE_SIZE, coaches.length))} از{" "}
+              {faNum(coaches.length)} مربی
             </p>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -409,15 +424,16 @@ export function CoachesClient({ data }: { data: CoachesData }) {
                       type="button"
                       onClick={() => setPage(pageNumber)}
                       aria-current={active ? "page" : undefined}
-                      className={`size-9 rounded-xl text-[11px] font-extrabold transition ${active
-                        ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
-                        : "dash-control"
-                        }`}
+                      className={`size-9 rounded-xl text-[11px] font-extrabold transition ${
+                        active
+                          ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
+                          : "dash-control"
+                      }`}
                     >
                       {faNum(pageNumber)}
                     </button>
                   );
-                }
+                },
               )}
 
               <button

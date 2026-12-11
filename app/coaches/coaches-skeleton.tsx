@@ -1,3 +1,4 @@
+/** اسکلت بارگذاری فهرست و جزئیات مربی. */
 import { IconUserStar } from "@tabler/icons-react";
 
 /** اسکلتون صفحه‌ی مربیان — هم‌ساختار با فهرست نهایی */
@@ -30,7 +31,11 @@ export function CoachesSkeleton() {
                   className="rounded-2xl border border-[var(--dash-line)] p-3"
                 >
                   <span className="flex size-8 animate-pulse items-center justify-center rounded-lg bg-[var(--dash-chip-bg)]">
-                    <IconUserStar size={16} stroke={1.8} className="dash-muted" />
+                    <IconUserStar
+                      size={16}
+                      stroke={1.8}
+                      className="dash-muted"
+                    />
                   </span>
                   <span className="mt-2 block h-4 w-10 animate-pulse rounded bg-[var(--dash-chip-bg)]" />
                   <span className="mt-1.5 block h-2.5 w-16 animate-pulse rounded bg-[var(--dash-chip-bg)]" />

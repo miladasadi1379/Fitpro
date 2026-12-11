@@ -1,3 +1,4 @@
+/** اسکلت بارگذاری فروشگاه. */
 import {
   IconBarbell,
   IconCheck,
@@ -46,7 +47,7 @@ export function ShopSkeleton() {
                     <span className="mt-2.5 block h-4 w-12 animate-pulse rounded bg-[var(--dash-chip-bg)]" />
                     <span className="mt-1.5 block h-2.5 w-16 animate-pulse rounded bg-[var(--dash-chip-bg)]" />
                   </div>
-                )
+                ),
               )}
             </div>
           </div>

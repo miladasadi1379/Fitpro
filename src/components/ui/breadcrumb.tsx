@@ -1,3 +1,5 @@
+/** مسیر صفحه (breadcrumb): خانه › بخش › صفحه. */
+
 import Link from "next/link";
 import { IconChevronLeft, IconHome } from "@tabler/icons-react";
 
@@ -17,7 +19,7 @@ export default function Breadcrumb({
   return (
     <nav
       aria-label="مسیر صفحه"
-      className={`dash-control inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-bold ${className}`}
+      className={`dash-control inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl px-3 py-2 text-[12px] font-bold ${className}`}
     >
       <Link
         href="/"

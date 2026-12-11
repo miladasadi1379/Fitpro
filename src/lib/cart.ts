@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+/** یک قلم سبد خرید (دوره یا رژیم). */
 export type CartItem = {
   key: string;
   type: "program" | "diet";
@@ -80,6 +81,7 @@ function commit(next: CartItem[]) {
   listeners.forEach((listener) => listener());
 }
 
+/** افزودن به سبد؛ اگر از قبل باشد false برمی‌گرداند. */
 export function addToCart(item: CartItem) {
   const current = getSnapshot();
   if (current.some((entry) => entry.key === item.key)) return false;
@@ -87,20 +89,24 @@ export function addToCart(item: CartItem) {
   return true;
 }
 
+/** حذف یک قلم از سبد. */
 export function removeFromCart(key: string) {
   const current = getSnapshot();
   if (!current.some((entry) => entry.key === key)) return;
   commit(current.filter((entry) => entry.key !== key));
 }
 
+/** خالی‌کردن سبد خرید. */
 export function clearCart() {
   commit([]);
 }
 
+/** هوک سبد خرید؛ با localStorage همگام است. */
 export function useCart(): CartItem[] {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+/** تعداد اقلام سبد خرید. */
 export function useCartCount(): number {
   return useCart().length;
 }

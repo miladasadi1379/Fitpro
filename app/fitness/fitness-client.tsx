@@ -1,5 +1,7 @@
 "use client";
 
+/** کلاینت کتابخانه فیتنس: جست‌وجو، فیلتر دسته و صفحه‌بندی. */
+
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -58,14 +60,18 @@ const cardStyle = `
 /* کامپوننت اصلی                                                       */
 /* ------------------------------------------------------------------ */
 
-export function FitnessClient({ initialData }: { initialData: FitnessContentPage }) {
+export function FitnessClient({
+  initialData,
+}: {
+  initialData: FitnessContentPage;
+}) {
   const items = initialData.items;
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<"all" | FitnessCategory>("all");
-  const [level, setLevel] = useState<"all" | "beginner" | "intermediate" | "advanced">(
-    "all"
-  );
+  const [level, setLevel] = useState<
+    "all" | "beginner" | "intermediate" | "advanced"
+  >("all");
   const [sortKey, setSortKey] = useState<SortKey>("newest");
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
@@ -105,13 +111,13 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
         sorted.sort(
           (a, b) =>
             a.category.localeCompare(b.category, "fa") ||
-            a.title.localeCompare(b.title, "fa")
+            a.title.localeCompare(b.title, "fa"),
         );
         break;
       default:
         sorted.sort(
           (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
         );
     }
     return sorted;
@@ -122,7 +128,8 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
   const start = (currentPage - 1) * PER_PAGE;
   const pageItems = filtered.slice(start, start + PER_PAGE);
 
-  const hasActiveFilter = Boolean(search.trim()) || category !== "all" || level !== "all";
+  const hasActiveFilter =
+    Boolean(search.trim()) || category !== "all" || level !== "all";
 
   function scrollToList() {
     listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -189,9 +196,9 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
               </h1>
 
               <p className="hero-sub mt-3 max-w-xl text-sm leading-relaxed md:text-base">
-                مرجع تصویری حرکات تمرینی، آسیب‌های رایج ورزشی، نکات سلامت، رژیم و تغذیه
-                و تجهیزات — با توضیح گام‌به‌گام تا هم درست تمرین کنی و هم از آسیب دور
-                بمانی.
+                مرجع تصویری حرکات تمرینی، آسیب‌های رایج ورزشی، نکات سلامت، رژیم
+                و تغذیه و تجهیزات — با توضیح گام‌به‌گام تا هم درست تمرین کنی و
+                هم از آسیب دور بمانی.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -302,10 +309,11 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
                     key={option.key}
                     onClick={() => pickSort(option.key)}
                     aria-pressed={active}
-                    className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${active
+                    className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                      active
                         ? "bg-[var(--dash-chip-bg)] text-[var(--dash-chip-ink)] ring-1 ring-[var(--dash-line)]"
                         : "text-[var(--dash-muted)] hover:bg-[var(--dash-chip-bg)]"
-                      }`}
+                    }`}
                   >
                     {option.label}
                   </button>
@@ -348,7 +356,10 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
             {[
               { key: "all" as const, label: "همه" },
               { key: "beginner" as const, label: LEVEL_LABELS.beginner },
-              { key: "intermediate" as const, label: LEVEL_LABELS.intermediate },
+              {
+                key: "intermediate" as const,
+                label: LEVEL_LABELS.intermediate,
+              },
               { key: "advanced" as const, label: LEVEL_LABELS.advanced },
             ].map((option) => {
               const active = level === option.key;
@@ -357,10 +368,11 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
                   key={option.key}
                   onClick={() => pickLevel(option.key)}
                   aria-pressed={active}
-                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${active
+                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                    active
                       ? "bg-[var(--dash-chip-bg)] text-[var(--dash-chip-ink)] ring-1 ring-[var(--dash-line)]"
                       : "text-[var(--dash-muted)] hover:bg-[var(--dash-chip-bg)]"
-                    }`}
+                  }`}
                 >
                   {option.label}
                 </button>
@@ -378,7 +390,9 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
               <span className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-[var(--dash-chip-bg)] text-[var(--dash-muted)]">
                 <IconSearch size={30} stroke={1.8} />
               </span>
-              <h2 className="dash-heading text-lg font-extrabold">مطلبی پیدا نشد</h2>
+              <h2 className="dash-heading text-lg font-extrabold">
+                مطلبی پیدا نشد
+              </h2>
               <p className="dash-muted mt-1.5 max-w-sm text-sm leading-relaxed">
                 با تغییر دسته‌بندی یا کلمات جستجو دوباره تلاش کن.
               </p>
@@ -452,7 +466,8 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
                     {/* بدنه */}
                     <div className="flex flex-1 flex-col gap-3 p-4">
                       <p className="dash-muted line-clamp-2 min-h-[2.6rem] text-[11.5px] leading-relaxed">
-                        {item.description || "توضیحی برای این مطلب ثبت نشده است."}
+                        {item.description ||
+                          "توضیحی برای این مطلب ثبت نشده است."}
                       </p>
 
                       {item.tags.length > 0 && (
@@ -470,7 +485,9 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
 
                       <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--dash-line)] pt-3">
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--dash-line)] px-2.5 py-1 text-[10px] font-bold text-[var(--dash-muted)]">
-                          <span className={`size-1.5 rounded-full ${meta.ink} bg-current`} />
+                          <span
+                            className={`size-1.5 rounded-full ${meta.ink} bg-current`}
+                          />
                           {item.level ? LEVEL_LABELS[item.level] : "همه سطوح"}
                         </span>
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--hero-accent)]">
@@ -517,15 +534,18 @@ export function FitnessClient({ initialData }: { initialData: FitnessContentPage
               {pageNumbers(currentPage, totalPages).map((number, i, all) => (
                 <span key={number} className="flex items-center gap-1">
                   {i > 0 && all[i - 1] !== number - 1 && (
-                    <span className="px-0.5 text-[11px] text-[var(--dash-muted)]">…</span>
+                    <span className="px-0.5 text-[11px] text-[var(--dash-muted)]">
+                      …
+                    </span>
                   )}
                   <button
                     onClick={() => goToPage(number)}
                     aria-current={number === currentPage ? "page" : undefined}
-                    className={`size-9 rounded-lg text-[11px] font-bold transition ${number === currentPage
+                    className={`size-9 rounded-lg text-[11px] font-bold transition ${
+                      number === currentPage
                         ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
                         : "dash-control hover:bg-[var(--dash-chip-bg)]"
-                      }`}
+                    }`}
                   >
                     {faNum(number)}
                   </button>
@@ -597,17 +617,19 @@ function CategoryChip({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition ${active
-          ? activeClass ??
-          "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
+      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold transition ${
+        active
+          ? (activeClass ??
+            "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]")
           : "dash-control text-[var(--dash-muted)] hover:bg-[var(--dash-chip-bg)] hover:text-[var(--dash-chip-ink)]"
-        }`}
+      }`}
     >
       {icon}
       {label}
       <span
-        className={`rounded-full px-1.5 py-0.5 text-[9px] ${active ? "bg-black/15" : "bg-[var(--dash-chip-bg)]"
-          }`}
+        className={`rounded-full px-1.5 py-0.5 text-[9px] ${
+          active ? "bg-black/15" : "bg-[var(--dash-chip-bg)]"
+        }`}
       >
         {faNum(count)}
       </span>

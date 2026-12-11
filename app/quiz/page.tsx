@@ -1,19 +1,28 @@
+/** صفحه پرسشنامه‌ی ورودی (onboarding). */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IconClock } from "@tabler/icons-react";
 
 import Breadcrumb from "@/src/components/ui/breadcrumb";
+import { pageMetadata } from "@/src/lib/site";
 import { Questionnaire } from "./questionnaire";
 
-export const metadata: Metadata = {
-  title: "پرسشنامه | FitPro",
+export const metadata: Metadata = pageMetadata({
+  title: "پرسشنامه انتخاب برنامه",
   description:
     "چند سؤال کوتاه درباره هدف، وزن و سبک تمرینت جواب بده و برنامه‌ی پیشنهادی فیت‌پرو را بگیر.",
-};
+  path: "/quiz",
+});
 
+/** صفحه‌ی پرسشنامه‌ی ورودی. */
 export default function QuizPage() {
   return (
     <main className="dash-card fp-glow relative flex min-h-screen flex-1 flex-col items-center justify-center overflow-hidden px-4 py-10 sm:py-16">
+      {/* عنوان اصلی صفحه برای موتورهای جستجو */}
+      <h1 className="sr-only">
+        پرسشنامه‌ی فیت‌پرو برای انتخاب برنامه‌ی تمرینی و تغذیه
+      </h1>
+
       <Breadcrumb
         items={[{ label: "پرسشنامه" }]}
         className="relative z-10 mb-4"

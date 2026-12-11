@@ -8,6 +8,7 @@ export type BriefExercise = {
   restSeconds: number;
 };
 
+/** برنامه‌ی مختصر ذخیره‌شده‌ی کاربر. */
 export type BriefPlan = {
   title: string;
   focus: string;
@@ -93,7 +94,17 @@ const templates: Template[] = [
     ],
   },
   {
-    keywords: ["هوازی", "کاردیو", "چربی", "کاهش وزن", "تناسب", "لاغری", "فیتنس", "تردمیل", "چربی‌سوزی"],
+    keywords: [
+      "هوازی",
+      "کاردیو",
+      "چربی",
+      "کاهش وزن",
+      "تناسب",
+      "لاغری",
+      "فیتنس",
+      "تردمیل",
+      "چربی‌سوزی",
+    ],
     focus: "هوازی و چربی‌سوزی",
     summary: "ترکیب تمرین هوازی و حرکات وزن بدن برای چربی‌سوزی و تناسب اندام",
     exercises: [
@@ -132,14 +143,11 @@ const fallback: Omit<Template, "keywords"> = {
 
 /** از تیتر دوره، یک برنامه‌ی مختصر حرکات می‌سازد */
 export function buildBriefPlan(title: string): BriefPlan {
-  const normalized = title
-    .replace(/ي/g, "ی")
-    .replace(/ك/g, "ک")
-    .toLowerCase();
+  const normalized = title.replace(/ي/g, "ی").replace(/ك/g, "ک").toLowerCase();
 
   const matched =
     templates.find((template) =>
-      template.keywords.some((keyword) => normalized.includes(keyword))
+      template.keywords.some((keyword) => normalized.includes(keyword)),
     ) ?? null;
 
   return {

@@ -4,22 +4,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/src/utils/supabase/server";
 import { jalaliToISO } from "./date";
+import { buildBriefPlan } from "./brief-plans";
 import {
   isoDaysAgoFrom,
   isValidISODate,
   todayISO,
   weekStartISO,
 } from "./queries";
-import type {
-  Goal,
-  ProgramRow,
-  SupportTicketCategory,
-} from "./types";
+import type { Goal, ProgramRow, SupportTicketCategory } from "./types";
 
 type Result = { ok: true } | { ok: false; error: string };
 
 const fail = (error: string): Result => ({ ok: false, error });
 const done = (): Result => ({ ok: true });
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function requireUser() {
   const supabase = await createClient();
@@ -51,7 +51,10 @@ export type ProfileInfoInput = {
   bio: string;
 };
 
-export async function saveProfileInfo(input: ProfileInfoInput): Promise<Result> {
+/** ذخیره‌ی نام، ایمیل و اطلاعات پروفایل. */
+export async function saveProfileInfo(
+  input: ProfileInfoInput,
+): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
   const { supabase, user } = auth;
@@ -85,7 +88,7 @@ export async function saveProfileInfo(input: ProfileInfoInput): Promise<Result> 
     });
     if (emailError) {
       return fail(
-        "اطلاعات ذخیره شد، اما تغییر ایمیل انجام نشد: " + emailError.message
+        "اطلاعات ذخیره شد، اما تغییر ایمیل انجام نشد: " + emailError.message,
       );
     }
   }
@@ -94,6 +97,7 @@ export async function saveProfileInfo(input: ProfileInfoInput): Promise<Result> 
   return done();
 }
 
+/** ورودی فرم اهداف و مشخصات بدن. */
 export type BodyGoalsInput = {
   height: string;
   weight: string;
@@ -103,6 +107,7 @@ export type BodyGoalsInput = {
   days: number;
 };
 
+/** ذخیره‌ی اهداف و مشخصات بدنی کاربر. */
 export async function saveBodyGoals(input: BodyGoalsInput): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -136,7 +141,7 @@ export async function saveBodyGoals(input: BodyGoalsInput): Promise<Result> {
           measured_on: todayISO(),
           weight_kg: weight,
         },
-        { onConflict: "user_id,measured_on" }
+        { onConflict: "user_id,measured_on" },
       );
 
     if (measurementError) {
@@ -150,6 +155,7 @@ export async function saveBodyGoals(input: BodyGoalsInput): Promise<Result> {
   return done();
 }
 
+/** ورودی فرم تنظیمات اعلان‌ها. */
 export type NotificationsInput = {
   workout: boolean;
   nutrition: boolean;
@@ -158,8 +164,9 @@ export type NotificationsInput = {
   time: string;
 };
 
+/** ذخیره‌ی تنظیمات اعلان و ساعت یادآور. */
 export async function saveNotifications(
-  input: NotificationsInput
+  input: NotificationsInput,
 ): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -176,7 +183,7 @@ export async function saveNotifications(
       reminder_hour:
         Number.isFinite(hour) && hour >= 0 && hour <= 23 ? hour : 19,
     },
-    { onConflict: "user_id" }
+    { onConflict: "user_id" },
   );
 
   if (error) return fail("ذخیره‌ی تنظیمات اعلان انجام نشد.");
@@ -185,6 +192,7 @@ export async function saveNotifications(
   return done();
 }
 
+/** تغییر رمز عبور با بررسی رمز فعلی. */
 export async function changePassword(input: {
   current: string;
   next: string;
@@ -207,15 +215,16 @@ export async function changePassword(input: {
   return done();
 }
 
+/** خروج از حساب و پاک‌کردن نشست. */
 export async function signOutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
 }
 
+/** نتیجه‌ی آپلود تصویر پروفایل. */
 export type AvatarResult =
-  | { ok: true; url: string }
-  | { ok: false; error: string };
+  { ok: true; url: string } | { ok: false; error: string };
 
 const AVATAR_BUCKET = "avatars";
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -226,6 +235,7 @@ const AVATAR_EXTENSIONS: Record<string, string> = {
   "image/gif": "gif",
 };
 
+/** آپلود تصویر پروفایل در فضای ذخیره‌سازی. */
 export async function uploadAvatar(formData: FormData): Promise<AvatarResult> {
   const auth = await requireUser();
   if (!auth) return { ok: false, error: "ابتدا وارد حساب کاربری شوید." };
@@ -280,8 +290,7 @@ export async function uploadAvatar(formData: FormData): Promise<AvatarResult> {
 
     return {
       ok: false,
-      error:
-        "ذخیره‌ی تصویر در پروفایل انجام نشد. " + profileError.message,
+      error: "ذخیره‌ی تصویر در پروفایل انجام نشد. " + profileError.message,
     };
   }
 
@@ -304,8 +313,9 @@ export type MeasurementInput = {
   note?: string;
 };
 
+/** ثبت اندازه‌گیری جدید بدن. */
 export async function saveMeasurement(
-  input: MeasurementInput
+  input: MeasurementInput,
 ): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -333,7 +343,7 @@ export async function saveMeasurement(
       ...measurements,
       note: input.note?.trim() || null,
     },
-    { onConflict: "user_id,measured_on" }
+    { onConflict: "user_id,measured_on" },
   );
 
   if (error) return fail("ثبت اندازه‌گیری انجام نشد.");
@@ -351,6 +361,7 @@ export async function saveMeasurement(
   return done();
 }
 
+/** ثبت رکورد شخصی جدید. */
 export async function addPersonalRecord(input: {
   exerciseName: string;
   value: string;
@@ -382,6 +393,107 @@ export async function addPersonalRecord(input: {
 /* تمرین                                                              */
 /* ------------------------------------------------------------------ */
 
+type WorkoutSessionRef = {
+  id: string;
+  started_at: string | null;
+  status: string;
+};
+
+/**
+ * جلسه‌ی تمرین یک روز را برمی‌گرداند و اگر نبود می‌سازد.
+ * زمان شروع فقط بار اول ثبت می‌شود؛ تیک حرکت یا ثبت ست بعدی آن را بازنویسی
+ * نمی‌کند تا «مدت تمرین» زمان واقعی جلسه بماند.
+ */
+async function ensureWorkoutSession(
+  supabase: ServerSupabase,
+  userId: string,
+  programDayId: string,
+  scheduledOn: string,
+): Promise<WorkoutSessionRef | null> {
+  const findSession = () =>
+    supabase
+      .from("workout_sessions")
+      .select("id, started_at, status")
+      .eq("user_id", userId)
+      .eq("scheduled_on", scheduledOn)
+      .eq("program_day_id", programDayId)
+      .limit(1)
+      .maybeSingle();
+
+  const now = new Date().toISOString();
+  const { data: existing } = await findSession();
+
+  if (!existing) {
+    const { data: created, error } = await supabase
+      .from("workout_sessions")
+      .insert({
+        user_id: userId,
+        program_day_id: programDayId,
+        scheduled_on: scheduledOn,
+        status: "in_progress",
+        started_at: now,
+      })
+      .select("id, started_at, status")
+      .maybeSingle();
+
+    if (!error && created) {
+      return {
+        id: created.id as string,
+        started_at: (created.started_at as string | null) ?? now,
+        status: "in_progress",
+      };
+    }
+
+    // دو درخواست هم‌زمان برای ساخت اولین ردیف: همان ردیف را دوباره بخوان.
+    const { data: raced } = await findSession();
+    if (!raced) return null;
+    return {
+      id: raced.id as string,
+      started_at: (raced.started_at as string | null) ?? now,
+      status: (raced.status as string) ?? "in_progress",
+    };
+  }
+
+  const startedAt = (existing.started_at as string | null) ?? now;
+  // جلسه‌ی تمام‌شده با تیک یا ست جدید دوباره «در حال انجام» نمی‌شود.
+  const status = existing.status === "done" ? "done" : "in_progress";
+
+  if (startedAt !== existing.started_at || status !== existing.status) {
+    const { error } = await supabase
+      .from("workout_sessions")
+      .update({ started_at: startedAt, status })
+      .eq("id", existing.id)
+      .eq("user_id", userId);
+    if (error) return null;
+  }
+
+  return { id: existing.id as string, started_at: startedAt, status };
+}
+
+/**
+ * شروع جلسه‌ی تمرین؛ زمان شروع از همین لحظه ثبت می‌شود تا حتی اگر کاربر
+ * هیچ حرکتی را تیک نزند، «پایان جلسه» مدت واقعی را بنویسد.
+ */
+export async function startWorkoutSession(input: {
+  programDayId: string;
+  scheduledOn: string;
+}): Promise<Result> {
+  const auth = await requireUser();
+  if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
+
+  const session = await ensureWorkoutSession(
+    auth.supabase,
+    auth.user.id,
+    input.programDayId,
+    input.scheduledOn,
+  );
+  if (!session) return fail("شروع جلسه‌ی تمرین انجام نشد.");
+
+  revalidatePath("/dashboard/workouts");
+  revalidatePath("/dashboard");
+  return done();
+}
+
 export async function setExerciseDone(input: {
   programDayId: string;
   scheduledOn: string;
@@ -395,22 +507,14 @@ export async function setExerciseDone(input: {
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
   const { supabase, user } = auth;
 
-  const { data: session, error: sessionError } = await supabase
-    .from("workout_sessions")
-    .upsert(
-      {
-        user_id: user.id,
-        program_day_id: input.programDayId,
-        scheduled_on: input.scheduledOn,
-        status: "in_progress",
-        started_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,scheduled_on,program_day_id" }
-    )
-    .select("id")
-    .maybeSingle();
+  const session = await ensureWorkoutSession(
+    supabase,
+    user.id,
+    input.programDayId,
+    input.scheduledOn,
+  );
 
-  if (sessionError || !session) {
+  if (!session) {
     return fail("ساخت جلسه‌ی تمرین انجام نشد.");
   }
 
@@ -435,7 +539,13 @@ export async function setExerciseDone(input: {
 
     // رکورد شخصی خودکار
     if (weightKg !== null) {
-      await maybeCreatePersonalRecord(supabase, user.id, input.exerciseName, weightKg, session.id);
+      await maybeCreatePersonalRecord(
+        supabase,
+        user.id,
+        input.exerciseName,
+        weightKg,
+        session.id,
+      );
     }
   } else {
     const { error } = await supabase
@@ -452,6 +562,12 @@ export async function setExerciseDone(input: {
   return done();
 }
 
+/**
+ * پایان جلسه‌ی تمرین و ثبت مدت و کالری.
+ * مدت از اختلاف زمان شروعِ ثبت‌شده در پایگاه‌داده تا همین لحظه حساب می‌شود
+ * (زمان واقعی تمرین)؛ اگر جلسه هیچ‌وقت شروع نشده بود، مدت پیشنهادی برنامه
+ * به‌عنوان جایگزین ثبت می‌شود تا ردیف بدون مدت نماند.
+ */
 export async function finishWorkoutSession(input: {
   programDayId: string;
   scheduledOn: string;
@@ -462,22 +578,122 @@ export async function finishWorkoutSession(input: {
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
   const { supabase, user } = auth;
 
+  const { data: existing } = await supabase
+    .from("workout_sessions")
+    .select("started_at")
+    .eq("user_id", user.id)
+    .eq("scheduled_on", input.scheduledOn)
+    .eq("program_day_id", input.programDayId)
+    .limit(1)
+    .maybeSingle();
+
+  const finishedAt = new Date();
+  const startedAt = (existing?.started_at as string | null) ?? null;
+  const startedMs = startedAt ? Date.parse(startedAt) : Number.NaN;
+
+  // مدت واقعی از زمان شروع تا همین لحظه (حداقل ۱ و حداکثر ۶۰۰ دقیقه)؛
+  // اگر جلسه هیچ‌وقت شروع نشده باشد، مدت پیشنهادی برنامه ثبت می‌شود.
+  const durationMin = Number.isFinite(startedMs)
+    ? Math.min(
+        600,
+        Math.max(1, Math.floor((finishedAt.getTime() - startedMs) / 60_000)),
+      )
+    : Math.max(0, Math.round(input.durationMin || 0));
+
+  // اگر روز برنامه کالری تخمینی نداشته باشد، از مدت جلسه تخمین زده می‌شود
+  // تا «کالری سوزانده‌شده» به‌جای صفر با عددی معقول ثبت شود.
+  const caloriesBurned =
+    input.caloriesBurned > 0
+      ? Math.round(input.caloriesBurned)
+      : Math.round(durationMin * 7);
+
   const { error } = await supabase.from("workout_sessions").upsert(
     {
       user_id: user.id,
       program_day_id: input.programDayId,
       scheduled_on: input.scheduledOn,
       status: "done",
-      finished_at: new Date().toISOString(),
-      duration_min: Math.max(0, Math.round(input.durationMin)),
-      calories_burned: Math.max(0, Math.round(input.caloriesBurned)),
+      started_at: startedAt ?? finishedAt.toISOString(),
+      finished_at: finishedAt.toISOString(),
+      duration_min: durationMin,
+      calories_burned: caloriesBurned,
     },
-    { onConflict: "user_id,scheduled_on,program_day_id" }
+    { onConflict: "user_id,scheduled_on,program_day_id" },
   );
 
   if (error) return fail("پایان جلسه ثبت نشد.");
 
   // محاسبه و ذخیره‌ی درصد پایبندی
+  await recomputeAdherence(supabase, user.id);
+
+  revalidatePath("/dashboard/workouts");
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/progress");
+  return done();
+}
+
+/**
+ * ثبت دستی جلسه‌ی تمرین (بدون نیاز به روز برنامه)؛ برای کاربری که دوره‌اش
+ * روزبندی ندارد یا تمرینش را خارج از برنامه انجام داده است.
+ */
+export async function logWorkoutSession(input: {
+  scheduledOn?: string;
+  durationMin: number;
+  caloriesBurned?: number;
+}): Promise<Result> {
+  const auth = await requireUser();
+  if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
+  const { supabase, user } = auth;
+
+  const today = todayISO();
+  const date =
+    input.scheduledOn && isValidISODate(input.scheduledOn) && input.scheduledOn <= today
+      ? input.scheduledOn
+      : today;
+
+  const rawDuration = Number(input.durationMin);
+  if (!Number.isFinite(rawDuration) || rawDuration <= 0) {
+    return fail("مدت جلسه را به دقیقه وارد کنید.");
+  }
+  const durationMin = Math.min(600, Math.round(rawDuration));
+
+  const rawCalories = Number(input.caloriesBurned ?? 0);
+  const caloriesBurned =
+    Number.isFinite(rawCalories) && rawCalories > 0
+      ? Math.round(Math.min(rawCalories, 5000))
+      : Math.round(durationMin * 7);
+
+  // هر کاربر در هر روز حداکثر یک جلسه‌ی دستی دارد؛ دوباره ثبت شود، همان به‌روز می‌شود.
+  const { data: existing } = await supabase
+    .from("workout_sessions")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("scheduled_on", date)
+    .is("program_day_id", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const payload = {
+    user_id: user.id,
+    program_day_id: null,
+    scheduled_on: date,
+    status: "done",
+    finished_at: new Date().toISOString(),
+    duration_min: durationMin,
+    calories_burned: caloriesBurned,
+  };
+
+  const { error } = existing?.id
+    ? await supabase
+        .from("workout_sessions")
+        .update(payload)
+        .eq("id", existing.id)
+        .eq("user_id", user.id)
+    : await supabase.from("workout_sessions").insert(payload);
+
+  if (error) return fail("ثبت جلسه انجام نشد.");
+
   await recomputeAdherence(supabase, user.id);
 
   revalidatePath("/dashboard/workouts");
@@ -505,7 +721,9 @@ export async function saveMealLogs(input: {
   const requested = input.loggedOn;
   const today = todayISO();
   const date =
-    requested && isValidISODate(requested) && requested <= today ? requested : today;
+    requested && isValidISODate(requested) && requested <= today
+      ? requested
+      : today;
   const ids = input.entries.map((entry) => entry.itemId);
 
   if (input.done) {
@@ -519,7 +737,7 @@ export async function saveMealLogs(input: {
         is_done: true,
         done_at: new Date().toISOString(),
       })),
-      { onConflict: "user_id,logged_on,diet_item_id" }
+      { onConflict: "user_id,logged_on,diet_item_id" },
     );
     if (error) return fail("ثبت وعده انجام نشد.");
   } else {
@@ -536,9 +754,10 @@ export async function saveMealLogs(input: {
   return done();
 }
 
+/** ثبت تعداد لیوان آب مصرفی. */
 export async function setWaterGlasses(
   glasses: number,
-  loggedOn?: string
+  loggedOn?: string,
 ): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -547,7 +766,9 @@ export async function setWaterGlasses(
   const value = Math.max(0, Math.min(30, Math.round(glasses)));
   const today = todayISO();
   const date =
-    loggedOn && isValidISODate(loggedOn) && loggedOn <= today ? loggedOn : today;
+    loggedOn && isValidISODate(loggedOn) && loggedOn <= today
+      ? loggedOn
+      : today;
 
   const { error } = await supabase.from("water_logs").upsert(
     {
@@ -556,7 +777,7 @@ export async function setWaterGlasses(
       glasses: value,
       updated_at: new Date().toISOString(),
     },
-    { onConflict: "user_id,logged_on" }
+    { onConflict: "user_id,logged_on" },
   );
 
   if (error) return fail("ثبت مصرف آب انجام نشد.");
@@ -588,7 +809,7 @@ async function notify(
   kind: string,
   title: string,
   body?: string | null,
-  link?: string | null
+  link?: string | null,
 ) {
   try {
     await supabase.from("notifications").insert({
@@ -608,7 +829,7 @@ async function maybeCreatePersonalRecord(
   userId: string,
   exerciseName: string,
   weightKg: number,
-  sessionId: string
+  sessionId: string,
 ) {
   try {
     const { data: prevRows } = await supabase
@@ -651,7 +872,7 @@ async function maybeCreatePersonalRecord(
       "progress",
       "رکورد شخصی جدید! 🏆",
       `${exerciseName}: ${weightKg} کیلوگرم`,
-      "/dashboard/progress"
+      "/dashboard/progress",
     );
 
     revalidatePath("/dashboard/progress");
@@ -691,8 +912,13 @@ async function recomputeAdherence(supabase: Supabase, userId: string) {
     const durationWeeks = (program?.duration_weeks as number | null) ?? null;
 
     const started = up.started_on as string;
-    const weeksElapsed = Math.max(1, Math.floor(diffDaysISO(started, todayISO()) / 7) + 1);
-    totalWeeks = durationWeeks ? Math.min(weeksElapsed, durationWeeks) : weeksElapsed;
+    const weeksElapsed = Math.max(
+      1,
+      Math.floor(diffDaysISO(started, todayISO()) / 7) + 1,
+    );
+    totalWeeks = durationWeeks
+      ? Math.min(weeksElapsed, durationWeeks)
+      : weeksElapsed;
 
     const { data: sess } = await supabase
       .from("workout_sessions")
@@ -701,13 +927,19 @@ async function recomputeAdherence(supabase: Supabase, userId: string) {
       .eq("status", "done")
       .gte("scheduled_on", started);
     const done = (sess ?? []).filter(
-      (s) => s.program_day_id && dayIds.includes(s.program_day_id)
+      (s) => s.program_day_id && dayIds.includes(s.program_day_id),
     ).length;
 
     const totalScheduled = scheduledPerWeek * totalWeeks;
-    const adherence = Math.max(0, Math.min(100, Math.round((done / totalScheduled) * 100)));
+    const adherence = Math.max(
+      0,
+      Math.min(100, Math.round((done / totalScheduled) * 100)),
+    );
 
-    await supabase.from("user_programs").update({ adherence_pct: adherence }).eq("id", up.id);
+    await supabase
+      .from("user_programs")
+      .update({ adherence_pct: adherence })
+      .eq("id", up.id);
   } catch {
     // نادیده گرفتن
   }
@@ -717,7 +949,7 @@ async function recomputeAdherence(supabase: Supabase, userId: string) {
 async function assignProgram(
   supabase: Supabase,
   userId: string,
-  program: ProgramRow
+  program: ProgramRow,
 ): Promise<string | null> {
   const { data: existing } = await supabase
     .from("user_programs")
@@ -754,7 +986,7 @@ async function assignProgram(
     "program",
     "برنامه‌ی جدید اختصاص یافت",
     program.title,
-    "/dashboard/workouts"
+    "/dashboard/workouts",
   );
 
   return (data?.id as string | undefined) ?? null;
@@ -779,7 +1011,10 @@ export type OnboardingInput = {
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
-export async function completeOnboarding(input: OnboardingInput): Promise<Result> {
+/** ساخت یا به‌روزرسانی پروفایل و برنامه پس از پرسشنامه. */
+export async function completeOnboarding(
+  input: OnboardingInput,
+): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
   const { supabase, user } = auth;
@@ -813,10 +1048,12 @@ export async function completeOnboarding(input: OnboardingInput): Promise<Result
   if (error) return fail("ذخیره‌ی پاسخ‌های پرسشنامه انجام نشد.");
 
   if (weightKg !== null) {
-    await supabase.from("body_measurements").upsert(
-      { user_id: user.id, measured_on: todayISO(), weight_kg: weightKg },
-      { onConflict: "user_id,measured_on" }
-    );
+    await supabase
+      .from("body_measurements")
+      .upsert(
+        { user_id: user.id, measured_on: todayISO(), weight_kg: weightKg },
+        { onConflict: "user_id,measured_on" },
+      );
   }
 
   // انتخاب برنامه‌ی منتشرشده‌ی منطبق + اختصاص
@@ -873,22 +1110,14 @@ export async function logSet(input: {
   const weightKg = toNumberOrNull(input.weightKg);
   const reps = toNumberOrNull(input.reps);
 
-  const { data: session, error: sessionError } = await supabase
-    .from("workout_sessions")
-    .upsert(
-      {
-        user_id: user.id,
-        program_day_id: input.programDayId,
-        scheduled_on: input.scheduledOn,
-        status: "in_progress",
-        started_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,scheduled_on,program_day_id" }
-    )
-    .select("id")
-    .maybeSingle();
+  const session = await ensureWorkoutSession(
+    supabase,
+    user.id,
+    input.programDayId,
+    input.scheduledOn,
+  );
 
-  if (sessionError || !session) return fail("ساخت جلسه‌ی تمرین انجام نشد.");
+  if (!session) return fail("ساخت جلسه‌ی تمرین انجام نشد.");
 
   const payload: Record<string, unknown> = {
     session_id: session.id,
@@ -907,7 +1136,13 @@ export async function logSet(input: {
   if (error) return fail("ثبت ست انجام نشد.");
 
   if (weightKg !== null) {
-    await maybeCreatePersonalRecord(supabase, user.id, input.exerciseName, weightKg, session.id);
+    await maybeCreatePersonalRecord(
+      supabase,
+      user.id,
+      input.exerciseName,
+      weightKg,
+      session.id,
+    );
   }
 
   revalidatePath("/dashboard/workouts");
@@ -919,7 +1154,9 @@ export async function logSet(input: {
 /* گزارش هفتگی خودکار                                                  */
 /* ================================================================== */
 
-export async function generateWeeklyReport(weekStartedOn?: string): Promise<Result> {
+export async function generateWeeklyReport(
+  weekStartedOn?: string,
+): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
   const { supabase, user } = auth;
@@ -959,6 +1196,7 @@ export async function markNotificationRead(id: string): Promise<Result> {
   return done();
 }
 
+/** خوانده‌شدن همه‌ی اعلان‌ها. */
 export async function markAllNotificationsRead(): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -1014,7 +1252,7 @@ export async function createOrder(input: {
         .eq("kind", "course")
         .neq("status", "cancelled");
       const prevIds = ((prevOrders as { id: string }[] | null) ?? []).map(
-        (o) => o.id
+        (o) => o.id,
       );
 
       if (prevIds.length > 0) {
@@ -1029,7 +1267,9 @@ export async function createOrder(input: {
     }
 
     if (alreadyOrdered) {
-      return fail("این برنامه قبلاً خریداری شده و در «برنامه‌های من» موجود است.");
+      return fail(
+        "این برنامه قبلاً خریداری شده و در «برنامه‌های من» موجود است.",
+      );
     }
   }
 
@@ -1093,7 +1333,7 @@ export async function createOrder(input: {
     return fail(
       input.programId
         ? "این برنامه قبلاً خریداری شده و در «برنامه‌های من» موجود است."
-        : "این رژیم قبلاً خریداری شده و برای شما فعال است."
+        : "این رژیم قبلاً خریداری شده و برای شما فعال است.",
     );
   }
 
@@ -1119,7 +1359,8 @@ export async function createOrder(input: {
         .select("*")
         .eq("id", input.programId)
         .maybeSingle();
-      if (program) await assignProgram(supabase, user.id, program as ProgramRow);
+      if (program)
+        await assignProgram(supabase, user.id, program as ProgramRow);
     } catch {
       // سفارش ثبت شد
     }
@@ -1142,7 +1383,7 @@ export async function createOrder(input: {
             started_on: todayISO(),
             is_active: true,
           },
-          { onConflict: "user_id,diet_plan_id" }
+          { onConflict: "user_id,diet_plan_id" },
         );
       }
     } catch {
@@ -1156,7 +1397,7 @@ export async function createOrder(input: {
     "order",
     "سفارش جدید ثبت شد",
     `${input.title.trim()} — کد ${code}`,
-    "/dashboard/mycart"
+    "/dashboard/mycart",
   );
 
   revalidatePath("/dashboard/mycart");
@@ -1177,8 +1418,9 @@ const PHOTO_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
 };
 
+/** آپلود عکس پیشرفت با بررسی نوع و حجم. */
 export async function uploadProgressPhoto(
-  formData: FormData
+  formData: FormData,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const auth = await requireUser();
   if (!auth) return { ok: false, error: "ابتدا وارد حساب کاربری شوید." };
@@ -1190,15 +1432,22 @@ export async function uploadProgressPhoto(
   }
   const extension = PHOTO_EXTENSIONS[file.type];
   if (!extension) return { ok: false, error: "فقط JPG، PNG یا WEBP مجاز است." };
-  if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: "حجم تصویر باید کمتر از ۵ مگابایت باشد." };
+  if (file.size > MAX_PHOTO_BYTES)
+    return { ok: false, error: "حجم تصویر باید کمتر از ۵ مگابایت باشد." };
 
   const path = `${user.id}/photo-${Date.now()}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from(PROGRESS_PHOTO_BUCKET)
-    .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+    .upload(path, file, {
+      contentType: file.type,
+      cacheControl: "3600",
+      upsert: false,
+    });
   if (uploadError) return { ok: false, error: "آپلود تصویر انجام نشد." };
 
-  const { data: pub } = supabase.storage.from(PROGRESS_PHOTO_BUCKET).getPublicUrl(path);
+  const { data: pub } = supabase.storage
+    .from(PROGRESS_PHOTO_BUCKET)
+    .getPublicUrl(path);
 
   const { error } = await supabase.from("progress_photos").insert({
     user_id: user.id,
@@ -1215,6 +1464,7 @@ export async function uploadProgressPhoto(
   return { ok: true, url: pub.publicUrl };
 }
 
+/** حذف عکس پیشرفت از فضای ذخیره‌سازی و دیتابیس. */
 export async function deleteProgressPhoto(id: string): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -1235,7 +1485,9 @@ export async function deleteProgressPhoto(id: string): Promise<Result> {
   if (error) return fail("حذف تصویر انجام نشد.");
 
   if (photo?.storage_path) {
-    await supabase.storage.from(PROGRESS_PHOTO_BUCKET).remove([photo.storage_path as string]);
+    await supabase.storage
+      .from(PROGRESS_PHOTO_BUCKET)
+      .remove([photo.storage_path as string]);
   }
 
   revalidatePath("/dashboard/progress");
@@ -1252,6 +1504,7 @@ export type BriefPlanInput = {
   items: { name: string; sets: number; reps: string; restSeconds: number }[];
 };
 
+/** ذخیره‌ی برنامه‌ی مختصر کاربر. */
 export async function saveBriefPlan(input: BriefPlanInput): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -1259,7 +1512,8 @@ export async function saveBriefPlan(input: BriefPlanInput): Promise<Result> {
 
   const title = input.title.trim();
   if (!title) return fail("عنوان برنامه نامعتبر است.");
-  if (input.items.length === 0) return fail("برنامه‌ای برای ذخیره ساخته نشده است.");
+  if (input.items.length === 0)
+    return fail("برنامه‌ای برای ذخیره ساخته نشده است.");
 
   const items = input.items.map((item) => ({
     name: item.name,
@@ -1276,12 +1530,12 @@ export async function saveBriefPlan(input: BriefPlanInput): Promise<Result> {
       items,
       updated_at: new Date().toISOString(),
     },
-    { onConflict: "user_id,title" }
+    { onConflict: "user_id,title" },
   );
 
   if (error) {
     return fail(
-      "ذخیره‌ی برنامه انجام نشد. مطمئن شو جدول saved_plans در Supabase ساخته شده است."
+      "ذخیره‌ی برنامه انجام نشد. مطمئن شو جدول saved_plans در Supabase ساخته شده است.",
     );
   }
 
@@ -1289,12 +1543,114 @@ export async function saveBriefPlan(input: BriefPlanInput): Promise<Result> {
   return done();
 }
 
+/** حذف یک برنامه‌ی ذخیره‌شده (با آیکون ذخیره در کارت برنامه). */
+export async function deleteSavedPlan(planId: string): Promise<Result> {
+  const auth = await requireUser();
+  if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
+  const { supabase, user } = auth;
+
+  if (!UUID_RE.test(planId)) return fail("شناسه‌ی برنامه نامعتبر است.");
+
+  const { error } = await supabase
+    .from("saved_plans")
+    .delete()
+    .eq("id", planId)
+    .eq("user_id", user.id);
+
+  if (error) return fail("حذف برنامه انجام نشد.");
+
+  revalidatePath("/dashboard/workouts");
+  revalidatePath("/dashboard");
+  return done();
+}
+
+export type CourseReactionInput = {
+  courseKey: string;
+  courseTitle: string;
+  orderId: string;
+  field: "liked" | "saved";
+  value: boolean;
+};
+
+/**
+ * قلب و ذخیره‌ی یک دوره‌ی خریداری‌شده (آیکون‌های اینستاگرامی).
+ * هر کاربر برای هر دوره یک ردیف دارد؛ upsert همان ردیف را به‌روز می‌کند.
+ */
+export async function toggleCourseReaction(
+  input: CourseReactionInput,
+): Promise<Result> {
+  const auth = await requireUser();
+  if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
+  const { supabase, user } = auth;
+
+  const courseKey = input.courseKey.trim();
+  if (!courseKey) return fail("شناسه‌ی دوره نامعتبر است.");
+  if (!UUID_RE.test(input.orderId.trim())) {
+    return fail("شناسه‌ی سفارش نامعتبر است.");
+  }
+
+  const { error } = await supabase.from("course_reactions").upsert(
+    {
+      user_id: user.id,
+      order_id: input.orderId.trim(),
+      course_key: courseKey,
+      course_title: input.courseTitle.trim() || "دوره",
+      ...(input.field === "liked"
+        ? { liked: input.value }
+        : { saved: input.value }),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,course_key" },
+  );
+
+  if (error) {
+    return fail(
+      "ثبت واکنش انجام نشد. مطمئن شو جدول course_reactions در Supabase ساخته شده است.",
+    );
+  }
+
+  // ذخیره‌ی دوره، همان برنامه‌ی مختصر را در «برنامه‌های ذخیره‌شده» می‌سازد؛
+  // برداشتن ذخیره هم همان ردیف را حذف می‌کند.
+  if (input.field === "saved") {
+    const title = input.courseTitle.trim() || "دوره";
+    if (input.value) {
+      const plan = buildBriefPlan(title);
+      await supabase.from("saved_plans").upsert(
+        {
+          user_id: user.id,
+          title: plan.title,
+          focus: plan.focus,
+          items: plan.exercises,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,title" },
+      );
+    } else {
+      await supabase
+        .from("saved_plans")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("title", title);
+    }
+  }
+
+  revalidatePath("/dashboard/workouts");
+  revalidatePath("/dashboard");
+  return done();
+}
+
 /* ================================================================== */
 /* پشتیبانی — تیکت                                                     */
 /* ================================================================== */
 
-const SUPPORT_CATEGORIES: SupportTicketCategory[] = ["تمرین", "تغذیه", "پرداخت", "حساب"];
+const SUPPORT_CATEGORIES: SupportTicketCategory[] = [
+  "تمرین",
+  "تغذیه",
+  "پرداخت",
+  "حساب",
+];
 
+/** ایجاد تیکت پشتیبانی جدید. */
 export async function createSupportTicket(input: {
   subject: string;
   category: string;
@@ -1321,18 +1677,48 @@ export async function createSupportTicket(input: {
     .maybeSingle();
   if (error || !ticket) return fail("ثبت تیکت انجام نشد.");
 
-  await supabase.from("support_ticket_messages").insert({
-    ticket_id: ticket.id,
-    author_id: user.id,
-    author_role: "user",
-    body,
-  });
+  const { error: msgError } = await supabase
+    .from("support_ticket_messages")
+    .insert({
+      ticket_id: ticket.id,
+      author_id: user.id,
+      author_role: "user",
+      body,
+    });
+  if (msgError) {
+    await supabase.from("support_tickets").delete().eq("id", ticket.id);
+    return fail("ثبت پیام تیکت انجام نشد.");
+  }
+
+  // اعلان برای ادمین/مربی تا تیکت تازه در پنل مدیریت دیده شود.
+  const { data: staff } = await supabase
+    .from("profiles")
+    .select("id")
+    .in("role", ["admin", "coach"])
+    .limit(20);
+  const staffIds = ((staff as { id: string }[] | null) ?? []).map((s) => s.id);
+  if (staffIds.length > 0) {
+    await supabase.from("notifications").insert(
+      staffIds.map((id) => ({
+        user_id: id,
+        kind: "support",
+        title: "تیکت پشتیبانی جدید",
+        body: `${subject} · ${code}`,
+        link: "/admin/dashboard/support",
+      })),
+    );
+  }
 
   revalidatePath("/support");
+  revalidatePath("/admin/dashboard/support");
   return done();
 }
 
-export async function addSupportMessage(ticketId: string, body: string): Promise<Result> {
+/** افزودن پیام به تیکت پشتیبانی. */
+export async function addSupportMessage(
+  ticketId: string,
+  body: string,
+): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
   const { supabase, user } = auth;
@@ -1356,12 +1742,14 @@ export async function addSupportMessage(ticketId: string, body: string): Promise
     .eq("status", "closed");
 
   revalidatePath("/support");
+  revalidatePath("/admin/dashboard/support");
   return done();
 }
 
+/** تغییر وضعیت تیکت (فقط staff). */
 export async function setSupportTicketStatus(
   ticketId: string,
-  status: "open" | "pending" | "closed"
+  status: "open" | "pending" | "closed",
 ): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");
@@ -1374,6 +1762,7 @@ export async function setSupportTicketStatus(
   if (error) return fail("تغییر وضعیت تیکت انجام نشد.");
 
   revalidatePath("/support");
+  revalidatePath("/admin/dashboard/support");
   return done();
 }
 
@@ -1394,6 +1783,7 @@ async function requireAdmin() {
   return auth;
 }
 
+/** اختصاص دوره به کاربر توسط ادمین/مربی. */
 export async function adminAssignProgram(input: {
   userId: string;
   programId: string;
@@ -1419,11 +1809,12 @@ export async function adminAssignProgram(input: {
   const id = await assignProgram(supabase, input.userId, program as ProgramRow);
   if (!id) return fail("اختصاص برنامه انجام نشد.");
 
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/workouts");
   return done();
 }
 
+/** ثبت یادداشت مربی برای کاربر یا دوره. */
 export async function adminSetCoachNote(input: {
   userProgramId: string;
   note: string;
@@ -1452,15 +1843,16 @@ export async function adminSetCoachNote(input: {
       "program",
       "یادداشت جدید از مربی",
       note ?? undefined,
-      "/dashboard/workouts"
+      "/dashboard/workouts",
     );
   }
 
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/workouts");
   return done();
 }
 
+/** تغییر وضعیت سفارش. */
 export async function adminSetOrderStatus(input: {
   orderId: string;
   status: "active" | "waiting" | "done" | "cancelled";
@@ -1475,11 +1867,12 @@ export async function adminSetOrderStatus(input: {
     .eq("id", input.orderId);
   if (error) return fail("تغییر وضعیت سفارش انجام نشد.");
 
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/mycart");
   return done();
 }
 
+/** تغییر نقش کاربر. */
 export async function adminSetUserRole(input: {
   userId: string;
   role: "user" | "coach" | "admin";
@@ -1494,10 +1887,11 @@ export async function adminSetUserRole(input: {
     .eq("id", input.userId);
   if (error) return fail("تغییر نقش انجام نشد.");
 
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   return done();
 }
 
+/** انتشار یا توقف نمایش یک دوره. */
 export async function adminSetProgramPublished(input: {
   programId: string;
   published: boolean;
@@ -1512,11 +1906,12 @@ export async function adminSetProgramPublished(input: {
     .eq("id", input.programId);
   if (error) return fail("تغییر وضعیت انتشار انجام نشد.");
 
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/shop");
   return done();
 }
 
+/** پاسخ staff به تیکت پشتیبانی. */
 export async function adminSupportTicketReply(input: {
   ticketId: string;
   body: string;
@@ -1555,7 +1950,7 @@ export async function adminSupportTicketReply(input: {
       "support",
       "پاسخ جدید از تیم پشتیبانی",
       text.slice(0, 120),
-      "/support"
+      "/support",
     );
   }
 
@@ -1563,7 +1958,10 @@ export async function adminSupportTicketReply(input: {
   return done();
 }
 
-export async function adminGenerateWeeklyReport(userId: string): Promise<Result> {
+/** ساخت گزارش هفتگی برای یک کاربر. */
+export async function adminGenerateWeeklyReport(
+  userId: string,
+): Promise<Result> {
   const auth = await requireAdmin();
   if (!auth) return fail("دسترسی ادمین لازم است.");
   const { supabase } = auth;
@@ -1575,7 +1973,7 @@ export async function adminGenerateWeeklyReport(userId: string): Promise<Result>
   });
   if (error) return fail("ساخت گزارش هفتگی انجام نشد.");
 
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/progress");
   return done();
 }
@@ -1623,7 +2021,7 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
  */
 async function insertExercises(
   supabase: ServerSupabase,
-  rows: Record<string, unknown>[]
+  rows: Record<string, unknown>[],
 ): Promise<{ message: string } | null> {
   if (rows.length === 0) return null;
 
@@ -1644,7 +2042,7 @@ async function insertExercises(
 
 /** اعتبارسنجی مشترک ورودی برنامه (هم برای ساخت و هم ویرایش) */
 function validateProgramInput(
-  input: AdminProgramInput
+  input: AdminProgramInput,
 ): { days: AdminProgramDayInput[]; slug: string } | string {
   const title = input.title.trim();
   if (title.length < 3) return "عنوان باید حداقل ۳ کاراکتر باشد.";
@@ -1670,7 +2068,13 @@ function validateProgramInput(
   for (const day of days) {
     if (!(WEEKDAYS as readonly string[]).includes(day.label))
       return "روز هفته معتبر نیست.";
-    if (usedDays.has(day.label)) return "هر روز هفته فقط یک بار قابل افزودن است.";
+    if (usedDays.has(day.label))
+      return "هر روز هفته فقط یک بار قابل افزودن است.";
+    if (
+      day.estCalories !== null &&
+      (!Number.isInteger(day.estCalories) || day.estCalories < 0)
+    )
+      return `کالری تخمینی روز ${day.label} باید عددی صفر یا بیشتر باشد.`;
     usedDays.add(day.label);
   }
 
@@ -1681,6 +2085,7 @@ function validateProgramInput(
   return { days, slug };
 }
 
+/** ورودی ساخت مطلب کتابخانه‌ی فیتنس. */
 export type AdminFitnessInput = {
   title: string;
   slug: string;
@@ -1693,8 +2098,9 @@ export type AdminFitnessInput = {
   published: boolean;
 };
 
+/** انتشار مطلب جدید در کتابخانه‌ی فیتنس. */
 export async function adminCreateFitnessContent(
-  input: AdminFitnessInput
+  input: AdminFitnessInput,
 ): Promise<Result> {
   const auth = await requireAdmin();
   if (!auth) return fail("دسترسی ادمین لازم است.");
@@ -1732,7 +2138,7 @@ export async function adminCreateFitnessContent(
   }
 
   revalidatePath("/fitness");
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   return done();
 }
 
@@ -1746,6 +2152,7 @@ const WEEKDAYS = [
   "جمعه",
 ] as const;
 
+/** ورودی حرکت در ساخت دوره. */
 export type AdminProgramExerciseInput = {
   name: string;
   exerciseType: string;
@@ -1754,14 +2161,18 @@ export type AdminProgramExerciseInput = {
   restSeconds: number | null;
 };
 
+/** ورودی روز برنامه در ساخت دوره. */
 export type AdminProgramDayInput = {
   label: string;
   focus: string;
   durationMin: number | null;
+  /** کالری تخمینی جلسه؛ مبنای «کالری سوزانده‌شده» در داشبورد */
+  estCalories: number | null;
   isRest: boolean;
   exercises: AdminProgramExerciseInput[];
 };
 
+/** ورودی ساخت یا ویرایش دوره. */
 export type AdminProgramInput = {
   title: string;
   slug: string;
@@ -1777,8 +2188,9 @@ export type AdminProgramInput = {
   days: AdminProgramDayInput[];
 };
 
+/** ساخت دوره‌ی جدید با روزها و حرکات. */
 export async function adminCreateProgram(
-  input: AdminProgramInput
+  input: AdminProgramInput,
 ): Promise<Result> {
   const auth = await requireAdmin();
   if (!auth) return fail("دسترسی ادمین لازم است.");
@@ -1786,11 +2198,21 @@ export async function adminCreateProgram(
 
   const title = input.title.trim();
   if (title.length < 3) return fail("عنوان باید حداقل ۳ کاراکتر باشد.");
-  if (!PROGRAM_GOALS.includes(input.goal)) return fail("هدف برنامه معتبر نیست.");
-  if (!PROGRAM_LEVELS.includes(input.level)) return fail("سطح برنامه معتبر نیست.");
-  if (!Number.isInteger(input.durationWeeks) || input.durationWeeks < 1 || input.durationWeeks > 104)
+  if (!PROGRAM_GOALS.includes(input.goal))
+    return fail("هدف برنامه معتبر نیست.");
+  if (!PROGRAM_LEVELS.includes(input.level))
+    return fail("سطح برنامه معتبر نیست.");
+  if (
+    !Number.isInteger(input.durationWeeks) ||
+    input.durationWeeks < 1 ||
+    input.durationWeeks > 104
+  )
     return fail("مدت برنامه باید بین ۱ تا ۱۰۴ هفته باشد.");
-  if (!Number.isInteger(input.sessionsCount) || input.sessionsCount < 1 || input.sessionsCount > 300)
+  if (
+    !Number.isInteger(input.sessionsCount) ||
+    input.sessionsCount < 1 ||
+    input.sessionsCount > 300
+  )
     return fail("تعداد جلسه باید بین ۱ تا ۳۰۰ باشد.");
   if (!Number.isInteger(input.priceToman) || input.priceToman < 0)
     return fail("قیمت نمی‌تواند منفی باشد.");
@@ -1858,6 +2280,7 @@ export async function adminCreateProgram(
       label: day.label,
       focus: day.focus.trim() || (day.isRest ? "استراحت" : "تمرین"),
       duration_min: day.isRest ? null : day.durationMin,
+      est_calories: day.isRest ? null : day.estCalories,
       is_rest: day.isRest,
     }));
 
@@ -1876,12 +2299,12 @@ export async function adminCreateProgram(
       (insertedDays as { id: string; day_of_week: number }[]).map((day) => [
         day.day_of_week,
         day.id,
-      ])
+      ]),
     );
 
     const exerciseRows = days.flatMap((day) => {
       const dayId = idByWeekday.get(
-        (WEEKDAYS as readonly string[]).indexOf(day.label)
+        (WEEKDAYS as readonly string[]).indexOf(day.label),
       );
       if (!dayId) return [];
       return day.exercises
@@ -1902,13 +2325,13 @@ export async function adminCreateProgram(
       if (exercisesError)
         return fail(
           "برنامه و روزها ذخیره شدند، اما حرکت‌ها ذخیره نشدند: " +
-            exercisesError.message
+            exercisesError.message,
         );
     }
   }
 
   revalidatePath("/shop");
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   return done();
 }
 
@@ -1921,7 +2344,7 @@ export async function adminCreateProgram(
 /* ================================================================== */
 
 export async function adminUpdateProgram(
-  input: AdminProgramInput & { id: string }
+  input: AdminProgramInput & { id: string },
 ): Promise<Result> {
   const auth = await requireAdmin();
   if (!auth) return fail("دسترسی ادمین لازم است.");
@@ -1974,7 +2397,9 @@ export async function adminUpdateProgram(
     .delete()
     .eq("program_id", input.id);
   if (clearError)
-    return fail("برنامه ویرایش شد، اما روزهای قبلی حذف نشدند: " + clearError.message);
+    return fail(
+      "برنامه ویرایش شد، اما روزهای قبلی حذف نشدند: " + clearError.message,
+    );
 
   if (days.length > 0) {
     const dayRows = days.map((day) => ({
@@ -1984,6 +2409,7 @@ export async function adminUpdateProgram(
       label: day.label,
       focus: day.focus.trim() || (day.isRest ? "استراحت" : "تمرین"),
       duration_min: day.isRest ? null : day.durationMin,
+      est_calories: day.isRest ? null : day.estCalories,
       is_rest: day.isRest,
     }));
 
@@ -1999,12 +2425,12 @@ export async function adminUpdateProgram(
       (insertedDays as { id: string; day_of_week: number }[]).map((day) => [
         day.day_of_week,
         day.id,
-      ])
+      ]),
     );
 
     const exerciseRows = days.flatMap((day) => {
       const dayId = idByWeekday.get(
-        (WEEKDAYS as readonly string[]).indexOf(day.label)
+        (WEEKDAYS as readonly string[]).indexOf(day.label),
       );
       if (!dayId) return [];
       return day.exercises
@@ -2022,16 +2448,20 @@ export async function adminUpdateProgram(
 
     const exercisesError = await insertExercises(supabase, exerciseRows);
     if (exercisesError)
-      return fail("روزهای هفته ذخیره شدند، اما حرکت‌ها ذخیره نشدند: " + exercisesError.message);
+      return fail(
+        "روزهای هفته ذخیره شدند، اما حرکت‌ها ذخیره نشدند: " +
+          exercisesError.message,
+      );
   }
 
   revalidatePath("/shop");
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/workouts");
   revalidatePath(`/dashboard/workouts/program/${input.id}`);
   return done();
 }
 
+/** حذف دوره. */
 export async function adminDeleteProgram(programId: string): Promise<Result> {
   const auth = await requireAdmin();
   if (!auth) return fail("دسترسی ادمین لازم است.");
@@ -2041,8 +2471,7 @@ export async function adminDeleteProgram(programId: string): Promise<Result> {
     .from("program_days")
     .delete()
     .eq("program_id", programId);
-  if (daysError)
-    return fail("حذف برنامه انجام نشد (روزهای برنامه حذف نشدند).");
+  if (daysError) return fail("حذف برنامه انجام نشد (روزهای برنامه حذف نشدند).");
 
   const { error } = await supabase
     .from("programs")
@@ -2051,13 +2480,14 @@ export async function adminDeleteProgram(programId: string): Promise<Result> {
   if (error) return fail("حذف برنامه انجام نشد.");
 
   revalidatePath("/shop");
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/workouts");
   return done();
 }
 
+/** ویرایش مطلب کتابخانه‌ی فیتنس. */
 export async function adminUpdateFitnessContent(
-  input: AdminFitnessInput & { id: string }
+  input: AdminFitnessInput & { id: string },
 ): Promise<Result> {
   const auth = await requireAdmin();
   if (!auth) return fail("دسترسی ادمین لازم است.");
@@ -2098,13 +2528,16 @@ export async function adminUpdateFitnessContent(
   }
 
   revalidatePath("/fitness");
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/workouts");
   revalidatePath(`/dashboard/workouts/post/${input.id}`);
   return done();
 }
 
-export async function adminDeleteFitnessContent(contentId: string): Promise<Result> {
+/** حذف مطلب کتابخانه‌ی فیتنس. */
+export async function adminDeleteFitnessContent(
+  contentId: string,
+): Promise<Result> {
   const auth = await requireAdmin();
   if (!auth) return fail("دسترسی ادمین لازم است.");
   const { supabase } = auth;
@@ -2116,11 +2549,12 @@ export async function adminDeleteFitnessContent(contentId: string): Promise<Resu
   if (error) return fail("حذف مطلب انجام نشد.");
 
   revalidatePath("/fitness");
-  revalidatePath("/dashboard/admin");
+  revalidatePath("/admin/dashboard");
   revalidatePath("/dashboard/workouts");
   return done();
 }
 
+/** حذف حساب کاربر و داده‌های وابسته. */
 export async function deleteAccount(): Promise<Result> {
   const auth = await requireUser();
   if (!auth) return fail("ابتدا وارد حساب کاربری شوید.");

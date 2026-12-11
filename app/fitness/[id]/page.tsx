@@ -1,3 +1,4 @@
+/** صفحه جزئیات یک مطلب فیتنس همراه مطالب مرتبط. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,18 +10,48 @@ import {
   IconChevronLeft,
 } from "@tabler/icons-react";
 
-import { getFitnessContentById, getFitnessContents } from "@/src/lib/dashboard/queries";
+import {
+  getFitnessContentById,
+  getFitnessContents,
+} from "@/src/lib/dashboard/queries";
 import type { FitnessContentRow } from "@/src/lib/dashboard/types";
 import { isoToJalali } from "@/src/lib/dashboard/date";
 import { FitnessDetailSkeleton } from "../fitness-skeleton";
 import Breadcrumb from "@/src/components/ui/breadcrumb";
+import { pageMetadata, plainText } from "@/src/lib/site";
 import { CATEGORY_META, LEVEL_LABELS } from "../fitness-meta";
 
-export const metadata: Metadata = {
-  title: "مطلب فیتنس | فیت پرو",
-  description: "جزئیات کامل حرکات تمرینی، آسیب‌های ورزشی و نکات سلامت",
-};
+/** عنوان و توضیح صفحه از خود مطلب ساخته می‌شود. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await connection();
 
+  const { id } = await params;
+  const item = await getFitnessContentById(id);
+
+  if (!item) {
+    return { title: "مطلب پیدا نشد", robots: { index: false, follow: false } };
+  }
+
+  return pageMetadata({
+    title: item.title,
+    description:
+      plainText(item.description) ||
+      plainText(item.content) ||
+      "جزئیات کامل حرکات تمرینی، آسیب‌های ورزشی و نکات سلامت در فیت‌پرو.",
+    path: `/fitness/${item.id}`,
+    image: item.cover_url || undefined,
+    type: "article",
+    publishedTime: item.created_at,
+    modifiedTime: item.updated_at,
+    tags: item.tags,
+  });
+}
+
+/** خواندن یک مطلب منتشرشده و مطالب مرتبط. */
 export default function FitnessDetailPage({
   params,
 }: {
@@ -71,10 +102,7 @@ function FitnessDetail({
       <div className="mx-auto max-w-3xl space-y-6">
         {/* بازگشت */}
         <Breadcrumb
-          items={[
-            { label: "فیتنس", href: "/fitness" },
-            { label: item.title },
-          ]}
+          items={[{ label: "فیتنس", href: "/fitness" }, { label: item.title }]}
         />
 
         {/* هیرو */}
@@ -103,7 +131,11 @@ function FitnessDetail({
                     backgroundSize: "18px 18px",
                   }}
                 />
-                <Icon size={72} stroke={1.2} className="relative text-white/85 drop-shadow-xl" />
+                <Icon
+                  size={72}
+                  stroke={1.2}
+                  className="relative text-white/85 drop-shadow-xl"
+                />
               </div>
             )}
 
@@ -219,13 +251,19 @@ function RelatedCard({ item }: { item: FitnessContentRow }) {
             className="flex h-full w-full items-center justify-center"
             style={{ backgroundImage: meta.gradient }}
           >
-            <Icon size={26} stroke={1.6} className="text-white/85 drop-shadow" />
+            <Icon
+              size={26}
+              stroke={1.6}
+              className="text-white/85 drop-shadow"
+            />
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <span className={`text-[9.5px] font-bold ${meta.ink}`}>{meta.label}</span>
+        <span className={`text-[9.5px] font-bold ${meta.ink}`}>
+          {meta.label}
+        </span>
         <h3 className="dash-heading line-clamp-2 text-[12.5px] font-bold leading-snug">
           {item.title}
         </h3>
@@ -245,7 +283,7 @@ function RelatedCard({ item }: { item: FitnessContentRow }) {
 /**
  * محتوا را اگر HTML باشد رندر می‌کند، در غیر این صورت خطوط را به پاراگراف
  * تبدیل می‌کند تا متن ساده‌ی چندخطی درست نمایش داده شود.
- */function RichContent({ content }: { content: string }) {
+ */ function RichContent({ content }: { content: string }) {
   const looksLikeHtml = /<[a-z][\s\S]*>/i.test(content);
 
   if (looksLikeHtml) {

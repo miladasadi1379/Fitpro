@@ -1,3 +1,4 @@
+/** صفحه جزئیات دوره همراه امکان خرید. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,13 +20,40 @@ import {
 import { faNum } from "@/src/lib/dashboard/date";
 import { TomanPrice } from "@/src/components/ui/toman-price";
 import Breadcrumb from "@/src/components/ui/breadcrumb";
+import {
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  pageMetadata,
+  plainText,
+} from "@/src/lib/site";
 import { ProgramPurchase } from "./program-purchase";
 import { ProgramDetailSkeleton } from "./program-skeleton";
 
-export const metadata: Metadata = {
-  title: "دوره‌ی تمرینی | FitPro",
-  description: "جزئیات برنامه‌ی تمرینی، مربی و خرید دوره",
-};
+/** عنوان، توضیح و تصویر اشتراک‌گذاری از خود دوره ساخته می‌شود. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  await connection();
+
+  const { id } = await params;
+  const data = await getProgramDetail(id);
+
+  if (!data) {
+    return { title: "دوره پیدا نشد", robots: { index: false, follow: false } };
+  }
+
+  return pageMetadata({
+    title: data.program.title,
+    description:
+      plainText(data.program.description) ||
+      `جزئیات دوره‌ی تمرینی ${data.program.title}، مربی و راهنمای خرید در فیت‌پرو.`,
+    path: `/shop/program/${data.program.id}`,
+    image: data.program.cover_url || undefined,
+  });
+}
 
 const goalLabels: Record<string, string> = {
   lose: "کاهش وزن",
@@ -40,6 +68,7 @@ const levelLabels: Record<string, string> = {
   advanced: "پیشرفته",
 };
 
+/** جزئیات دوره و وضعیت خرید کاربر. */
 export default function ProgramPage({
   params,
 }: {
@@ -52,11 +81,7 @@ export default function ProgramPage({
   );
 }
 
-async function ProgramContent({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function ProgramContent({ params }: { params: Promise<{ id: string }> }) {
   await connection();
 
   const { id } = await params;
@@ -70,19 +95,34 @@ async function ProgramContent({
   const { program, coach, days } = data;
   const purchased = (purchases?.activeProgramIds ?? []).includes(program.id);
 
+  /** داده‌ی ساختاریافته‌ی دوره برای موتورهای جستجو. */
+  const courseJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: program.title,
+    description: program.description || undefined,
+    url: absoluteUrl(`/shop/program/${program.id}`),
+    image: program.cover_url || undefined,
+    provider: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+    ...(coach
+      ? { instructor: { "@type": "Person", name: coach.full_name } }
+      : {}),
+  };
+
   const chips = [
     program.goal ? goalLabels[program.goal] : null,
     program.level ? levelLabels[program.level] : null,
-    program.duration_weeks
-      ? `${faNum(program.duration_weeks)} هفته`
-      : null,
-    program.sessions_count
-      ? `${faNum(program.sessions_count)} جلسه`
-      : null,
+    program.duration_weeks ? `${faNum(program.duration_weeks)} هفته` : null,
+    program.sessions_count ? `${faNum(program.sessions_count)} جلسه` : null,
   ].filter(Boolean) as string[];
 
   return (
     <main className="BYekan min-h-screen px-4 pb-28 pt-28 md:px-8 md:pb-12 md:pt-32 md:mt-6 max-sm:mt-0 max-sm:mb-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseJsonLd) }}
+      />
+
       <div className="mx-auto max-w-3xl space-y-6">
         <Breadcrumb
           items={[
@@ -98,14 +138,14 @@ async function ProgramContent({
             style={
               program.cover_url
                 ? {
-                  backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.1), rgba(5,15,10,0.75)), url(${program.cover_url})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }
+                    backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.1), rgba(5,15,10,0.75)), url(${program.cover_url})`,
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                  }
                 : {
-                  backgroundImage:
-                    "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)",
-                }
+                    backgroundImage:
+                      "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)",
+                  }
             }
           >
             <div
@@ -195,7 +235,11 @@ async function ProgramContent({
               </div>
             </div>
             <div className="flex items-center gap-2.5 rounded-xl border border-[var(--dash-line)] p-3">
-              <IconCalendarEvent size={17} stroke={1.9} className="dash-muted" />
+              <IconCalendarEvent
+                size={17}
+                stroke={1.9}
+                className="dash-muted"
+              />
               <div>
                 <p className="dash-muted text-[10px]">مدت دوره</p>
                 <p className="dash-heading text-[12px] font-bold">
@@ -240,11 +284,16 @@ async function ProgramContent({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="dash-heading text-[13px] font-extrabold">
                       {day.label}
-                      <span className="dash-muted font-bold"> · {day.focus}</span>
+                      <span className="dash-muted font-bold">
+                        {" "}
+                        · {day.focus}
+                      </span>
                     </p>
                     <div className="dash-muted flex flex-wrap items-center gap-2 text-[10px]">
                       {day.is_rest ? (
-                        <span className="dash-chip rounded-md px-2 py-0.5">استراحت</span>
+                        <span className="dash-chip rounded-md px-2 py-0.5">
+                          استراحت
+                        </span>
                       ) : (
                         day.duration_min && (
                           <span className="dash-chip rounded-md px-2 py-0.5">
@@ -272,7 +321,9 @@ async function ProgramContent({
                           </span>
                           <span className="dash-muted">
                             {[
-                              exercise.sets ? `${faNum(exercise.sets)} ست` : null,
+                              exercise.sets
+                                ? `${faNum(exercise.sets)} ست`
+                                : null,
                               exercise.reps,
                               exercise.rest_seconds
                                 ? `${faNum(exercise.rest_seconds)} ثانیه استراحت`

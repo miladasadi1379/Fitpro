@@ -1,10 +1,16 @@
 "use client";
 
+/** ذخیره و بازیابی موقت پاسخ‌های پرسشنامه تا تکمیل ورود. */
+
 import { createClient } from "@/src/utils/supabase/client";
-import { completeOnboarding, type OnboardingInput } from "@/src/lib/dashboard/actions";
+import {
+  completeOnboarding,
+  type OnboardingInput,
+} from "@/src/lib/dashboard/actions";
 
 export const QUIZ_STORAGE_KEY = "fitpro-quiz-answers";
 
+/** ذخیره‌ی پاسخ‌ها پیش از ورود/ثبت‌نام. */
 export function stashOnboarding(input: OnboardingInput) {
   try {
     window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(input));
@@ -13,6 +19,7 @@ export function stashOnboarding(input: OnboardingInput) {
   }
 }
 
+/** خواندن پاسخ‌های ذخیره‌شده. */
 export function readStashedOnboarding(): OnboardingInput | null {
   try {
     const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
@@ -23,6 +30,7 @@ export function readStashedOnboarding(): OnboardingInput | null {
   }
 }
 
+/** پاک‌کردن پاسخ‌های موقت. */
 export function clearStashedOnboarding() {
   try {
     window.localStorage.removeItem(QUIZ_STORAGE_KEY);

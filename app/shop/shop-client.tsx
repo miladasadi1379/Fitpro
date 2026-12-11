@@ -1,6 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+/** کلاینت فروشگاه: تب دوره/رژیم، جست‌وجو، افزودن به سبد و خرید. */
+
+import {
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -16,10 +24,15 @@ import {
   IconSparkles,
   IconToolsKitchen2,
   IconTrash,
-  IconCash
+  IconCash,
 } from "@tabler/icons-react";
 
-import { addToCart, removeFromCart, useCart, type CartItem } from "@/src/lib/cart";
+import {
+  addToCart,
+  removeFromCart,
+  useCart,
+  type CartItem,
+} from "@/src/lib/cart";
 import { createOrder } from "@/src/lib/dashboard/actions";
 import { faNum, formatToman } from "@/src/lib/dashboard/date";
 import { TomanPrice } from "@/src/components/ui/toman-price";
@@ -66,27 +79,27 @@ const sorts: { key: Sort; label: string }[] = [
 
 type ShopItem =
   | {
-    key: string;
-    type: "program";
-    id: string;
-    title: string;
-    description: string;
-    price: number;
-    chips: string[];
-    coverUrl: string | null;
-    program: ProgramRow;
-  }
+      key: string;
+      type: "program";
+      id: string;
+      title: string;
+      description: string;
+      price: number;
+      chips: string[];
+      coverUrl: string | null;
+      program: ProgramRow;
+    }
   | {
-    key: string;
-    type: "diet";
-    id: string;
-    title: string;
-    description: string;
-    price: number;
-    chips: string[];
-    coverUrl: null;
-    diet: DietPlanRow;
-  };
+      key: string;
+      type: "diet";
+      id: string;
+      title: string;
+      description: string;
+      price: number;
+      chips: string[];
+      coverUrl: null;
+      diet: DietPlanRow;
+    };
 
 function pageList(current: number, total: number) {
   if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
@@ -96,6 +109,7 @@ function pageList(current: number, total: number) {
     .sort((a, b) => a - b);
 }
 
+/** نمایش دوره/رژیم با جست‌وجو، سبد و خرید. */
 export function ShopClient({
   data,
   userPurchases,
@@ -111,17 +125,26 @@ export function ShopClient({
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLDivElement>(null);
   const cart = useCart();
+  // مهمان می‌تواند کالا را به سبد اضافه کند؛ فقط برای تکمیل خرید باید وارد شود.
+  const loggedIn = userPurchases !== null;
+
+  function requireLogin() {
+    if (loggedIn) return false;
+    toast.info("برای تکمیل خرید وارد حساب کاربری شوید.");
+    router.push(`/login?next=${encodeURIComponent("/shop")}`);
+    return true;
+  }
 
   const cartKeys = useMemo(() => new Set(cart.map((item) => item.key)), [cart]);
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
 
   const purchasedProgramIds = useMemo(
     () => new Set(userPurchases?.activeProgramIds ?? []),
-    [userPurchases?.activeProgramIds]
+    [userPurchases?.activeProgramIds],
   );
   const purchasedDietIds = useMemo(
     () => new Set(userPurchases?.activeDietIds ?? []),
-    [userPurchases?.activeDietIds]
+    [userPurchases?.activeDietIds],
   );
 
   function isPurchased(item: ShopItem) {
@@ -150,17 +173,23 @@ export function ShopClient({
   }
 
   function checkout(item: CartItem) {
+    if (requireLogin()) return;
     setBusyId(item.key);
     startTransition(async () => {
       const result = await createOrder(
         item.type === "program"
           ? {
-            kind: "course",
-            title: item.title,
-            priceToman: item.price,
-            programId: item.id,
-          }
-          : { kind: "service", title: item.title, priceToman: 0, dietId: item.id }
+              kind: "course",
+              title: item.title,
+              priceToman: item.price,
+              programId: item.id,
+            }
+          : {
+              kind: "service",
+              title: item.title,
+              priceToman: 0,
+              dietId: item.id,
+            },
       );
       if (result.ok) {
         removeFromCart(item.key);
@@ -177,6 +206,7 @@ export function ShopClient({
 
   async function checkoutAll() {
     if (cart.length === 0) return;
+    if (requireLogin()) return;
     setBusyId("all");
     startTransition(async () => {
       let failed = false;
@@ -184,12 +214,17 @@ export function ShopClient({
         const result = await createOrder(
           item.type === "program"
             ? {
-              kind: "course",
-              title: item.title,
-              priceToman: item.price,
-              programId: item.id,
-            }
-            : { kind: "service", title: item.title, priceToman: 0, dietId: item.id }
+                kind: "course",
+                title: item.title,
+                priceToman: item.price,
+                programId: item.id,
+              }
+            : {
+                kind: "service",
+                title: item.title,
+                priceToman: 0,
+                dietId: item.id,
+              },
         );
         if (!result.ok) {
           failed = true;
@@ -219,8 +254,12 @@ export function ShopClient({
       chips: [
         ...(program.goal ? [goalLabels[program.goal] ?? program.goal] : []),
         ...(program.level ? [levelLabels[program.level] ?? program.level] : []),
-        ...(program.duration_weeks ? [`${faNum(program.duration_weeks)} هفته`] : []),
-        ...(program.sessions_count ? [`${faNum(program.sessions_count)} جلسه`] : []),
+        ...(program.duration_weeks
+          ? [`${faNum(program.duration_weeks)} هفته`]
+          : []),
+        ...(program.sessions_count
+          ? [`${faNum(program.sessions_count)} جلسه`]
+          : []),
         ...(program.coach_name ? [`مربی: ${program.coach_name}`] : []),
       ],
       program,
@@ -236,7 +275,9 @@ export function ShopClient({
       coverUrl: null,
       chips: [
         ...(diet.kind ? [kindLabels[diet.kind] ?? diet.kind] : []),
-        ...(diet.target_calories ? [`${faNum(diet.target_calories)} کالری`] : []),
+        ...(diet.target_calories
+          ? [`${faNum(diet.target_calories)} کالری`]
+          : []),
         ...(diet.nutritionist_name ? [diet.nutritionist_name] : []),
       ],
       diet,
@@ -246,11 +287,14 @@ export function ShopClient({
   }, [data]);
 
   const visible = useMemo(() => {
-    const filtered = items.filter((item) => filter === "all" || item.type === filter);
+    const filtered = items.filter(
+      (item) => filter === "all" || item.type === filter,
+    );
     const sorted = [...filtered];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
-    if (sort === "title") sorted.sort((a, b) => a.title.localeCompare(b.title, "fa"));
+    if (sort === "title")
+      sorted.sort((a, b) => a.title.localeCompare(b.title, "fa"));
     return sorted;
   }, [items, filter, sort]);
 
@@ -293,8 +337,8 @@ export function ShopClient({
                 برنامه‌های تمرینی و رژیم‌های غذایی
               </h1>
               <p className="dash-muted mt-2 text-xs leading-relaxed md:text-sm">
-                برنامه‌های منتشرشده‌ی مربی‌ها و رژیم‌های غذایی متخصصان تغذیه. سفارش ثبت
-                می‌شود و وضعیتش را در «خریدهای من» دنبال می‌کنید.
+                برنامه‌های منتشرشده‌ی مربی‌ها و رژیم‌های غذایی متخصصان تغذیه.
+                سفارش ثبت می‌شود و وضعیتش را در «خریدهای من» دنبال می‌کنید.
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <Link
@@ -314,10 +358,26 @@ export function ShopClient({
             </div>
 
             <div className="grid w-full max-w-xs grid-cols-2 gap-2.5">
-              <Stat label="برنامه‌های تمرینی" value={faNum(data.programs.length)} icon={<IconBarbell size={18} stroke={1.8} />} />
-              <Stat label="رژیم‌های غذایی" value={faNum(data.diets.length)} icon={<IconToolsKitchen2 size={18} stroke={1.8} />} />
-              <Stat label="رایگان" value={faNum(freeCount)} icon={<IconGift size={18} stroke={1.8} />} />
-              <Stat label="پولی" value={faNum(paidCount)} icon={<IconCash size={18} stroke={1.8} />} />
+              <Stat
+                label="برنامه‌های تمرینی"
+                value={faNum(data.programs.length)}
+                icon={<IconBarbell size={18} stroke={1.8} />}
+              />
+              <Stat
+                label="رژیم‌های غذایی"
+                value={faNum(data.diets.length)}
+                icon={<IconToolsKitchen2 size={18} stroke={1.8} />}
+              />
+              <Stat
+                label="رایگان"
+                value={faNum(freeCount)}
+                icon={<IconGift size={18} stroke={1.8} />}
+              />
+              <Stat
+                label="پولی"
+                value={faNum(paidCount)}
+                icon={<IconCash size={18} stroke={1.8} />}
+              />
             </div>
           </div>
         </section>
@@ -335,19 +395,27 @@ export function ShopClient({
                   key={option.key}
                   onClick={() => changeFilter(option.key)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold transition ${active
-                    ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
-                    : "dash-muted hover:bg-[var(--dash-chip-bg)]"
-                    }`}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold transition ${
+                    active
+                      ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
+                      : "dash-muted hover:bg-[var(--dash-chip-bg)]"
+                  }`}
                 >
-                  {option.key === "program" && <IconBarbell size={14} stroke={1.9} />}
-                  {option.key === "diet" && <IconToolsKitchen2 size={14} stroke={1.9} />}
+                  {option.key === "program" && (
+                    <IconBarbell size={14} stroke={1.9} />
+                  )}
+                  {option.key === "diet" && (
+                    <IconToolsKitchen2 size={14} stroke={1.9} />
+                  )}
                   {option.label}
-                  <span className={`text-[10px] ${active ? "opacity-70" : "opacity-60"}`}>
+                  <span
+                    className={`text-[10px] ${active ? "opacity-70" : "opacity-60"}`}
+                  >
                     {faNum(
                       option.key === "all"
                         ? items.length
-                        : items.filter((item) => item.type === option.key).length
+                        : items.filter((item) => item.type === option.key)
+                            .length,
                     )}
                   </span>
                 </button>
@@ -364,13 +432,18 @@ export function ShopClient({
                   key={option.key}
                   onClick={() => changeSort(option.key)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${active
-                    ? "bg-[var(--dash-chip-bg)] text-[var(--dash-chip-ink)] ring-1 ring-[var(--dash-line)]"
-                    : "hover:bg-[var(--dash-chip-bg)]"
-                    }`}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold transition ${
+                    active
+                      ? "bg-[var(--dash-chip-bg)] text-[var(--dash-chip-ink)] ring-1 ring-[var(--dash-line)]"
+                      : "hover:bg-[var(--dash-chip-bg)]"
+                  }`}
                 >
-                  {option.key === "price-asc" && <IconSortAscending size={13} stroke={2} />}
-                  {option.key === "price-desc" && <IconSortDescending size={13} stroke={2} />}
+                  {option.key === "price-asc" && (
+                    <IconSortAscending size={13} stroke={2} />
+                  )}
+                  {option.key === "price-desc" && (
+                    <IconSortDescending size={13} stroke={2} />
+                  )}
                   {option.label}
                 </button>
               );
@@ -381,10 +454,15 @@ export function ShopClient({
         {/* لیست محصولات */}
         {pageItems.length === 0 ? (
           <div className="dash-card rounded-2xl p-10 text-center">
-            <p className="dash-muted text-sm">هنوز محصول منتشرشده‌ای در این دسته نیست.</p>
+            <p className="dash-muted text-sm">
+              هنوز محصول منتشرشده‌ای در این دسته نیست.
+            </p>
           </div>
         ) : (
-          <div ref={listRef} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            ref={listRef}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {pageItems.map((item) => {
               const isProgram = item.type === "program";
               const inCart = cartKeys.has(item.key);
@@ -400,15 +478,15 @@ export function ShopClient({
                     style={
                       item.coverUrl
                         ? {
-                          backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.15), rgba(5,15,10,0.6)), url(${item.coverUrl})`,
-                          backgroundSize: "cover",
-                          backgroundPosition: "center",
-                        }
+                            backgroundImage: `linear-gradient(180deg, rgba(5,15,10,0.15), rgba(5,15,10,0.6)), url(${item.coverUrl})`,
+                            backgroundSize: "cover",
+                            backgroundPosition: "center",
+                          }
                         : {
-                          backgroundImage: isProgram
-                            ? "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)"
-                            : "radial-gradient(120% 120% at 85% 0%, rgba(255,248,226,0.95) 0%, rgba(22,163,74,0.55) 45%, rgba(19,41,28,0.98) 100%)",
-                        }
+                            backgroundImage: isProgram
+                              ? "radial-gradient(120% 120% at 15% 0%, rgba(183,238,204,0.95) 0%, rgba(22,163,74,0.85) 45%, rgba(19,41,28,0.98) 100%)"
+                              : "radial-gradient(120% 120% at 85% 0%, rgba(255,248,226,0.95) 0%, rgba(22,163,74,0.55) 45%, rgba(19,41,28,0.98) 100%)",
+                          }
                     }
                   >
                     <div
@@ -444,13 +522,17 @@ export function ShopClient({
 
                   <div className="flex flex-1 flex-col gap-3 p-4">
                     <p className="dash-muted line-clamp-2 min-h-[2.5rem] text-[11px] leading-relaxed">
-                      {item.description || "توضیحی برای این محصول ثبت نشده است."}
+                      {item.description ||
+                        "توضیحی برای این محصول ثبت نشده است."}
                     </p>
 
                     {item.chips.length > 0 && (
                       <div className="dash-muted flex flex-wrap gap-1.5 text-[10px]">
                         {item.chips.map((chip) => (
-                          <span key={chip} className="dash-chip rounded-md px-2 py-0.5">
+                          <span
+                            key={chip}
+                            className="dash-chip rounded-md px-2 py-0.5"
+                          >
                             {chip}
                           </span>
                         ))}
@@ -513,7 +595,8 @@ export function ShopClient({
             className="flex flex-col items-center justify-between gap-3 sm:flex-row"
           >
             <p className="dash-muted text-[11px]">
-              نمایش {faNum(start + 1)} تا {faNum(Math.min(start + PER_PAGE, visible.length))} از{" "}
+              نمایش {faNum(start + 1)} تا{" "}
+              {faNum(Math.min(start + PER_PAGE, visible.length))} از{" "}
               {faNum(visible.length)} محصول
             </p>
             <div className="flex items-center gap-1.5">
@@ -533,10 +616,11 @@ export function ShopClient({
                   <button
                     onClick={() => goTo(number)}
                     aria-current={number === currentPage ? "page" : undefined}
-                    className={`size-8 rounded-lg text-[11px] font-bold transition ${number === currentPage
-                      ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
-                      : "dash-control hover:bg-[var(--dash-chip-bg)]"
-                      }`}
+                    className={`size-8 rounded-lg text-[11px] font-bold transition ${
+                      number === currentPage
+                        ? "bg-[var(--hero-accent)] text-[var(--hero-accent-ink)] shadow-[var(--btn-glow)]"
+                        : "dash-control hover:bg-[var(--dash-chip-bg)]"
+                    }`}
                   >
                     {faNum(number)}
                   </button>
@@ -555,7 +639,10 @@ export function ShopClient({
         )}
 
         {/* سبد خرید */}
-        <section id="shop-cart" className="dash-card scroll-mt-32 rounded-3xl p-4 md:p-6">
+        <section
+          id="shop-cart"
+          className="dash-card scroll-mt-32 rounded-3xl p-4 md:p-6"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="dash-heading flex items-center gap-2 text-sm font-extrabold">
               <IconShoppingBag size={17} stroke={1.9} />
@@ -582,15 +669,18 @@ export function ShopClient({
 
           {cart.length === 0 ? (
             <p className="dash-muted mt-3 text-[11px] leading-relaxed">
-              هنوز محصولی انتخاب نکرده‌اید. با دکمه‌ی «افزودن به سبد» محصول‌ها را اینجا جمع
-              کنید و بعد ثبت سفارش بزنید.
+              هنوز محصولی انتخاب نکرده‌اید. با دکمه‌ی «افزودن به سبد» محصول‌ها
+              را اینجا جمع کنید و بعد ثبت سفارش بزنید.
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-[var(--dash-line)]">
               {cart.map((item) => {
                 const isBusy = busyId === item.key;
                 return (
-                  <li key={item.key} className="flex flex-wrap items-center gap-3 py-3">
+                  <li
+                    key={item.key}
+                    className="flex flex-wrap items-center gap-3 py-3"
+                  >
                     <span className="dash-control inline-flex size-9 shrink-0 items-center justify-center rounded-xl">
                       {item.type === "program" ? (
                         <IconBarbell size={16} stroke={1.9} />
@@ -599,9 +689,13 @@ export function ShopClient({
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="dash-heading truncate text-[12px] font-bold">{item.title}</p>
+                      <p className="dash-heading truncate text-[12px] font-bold">
+                        {item.title}
+                      </p>
                       <p className="dash-muted text-[10px]">
-                        {item.type === "program" ? "برنامه‌ی تمرینی" : "رژیم غذایی"}
+                        {item.type === "program"
+                          ? "برنامه‌ی تمرینی"
+                          : "رژیم غذایی"}
                       </p>
                     </div>
                     <span className="dash-heading text-[12px] font-extrabold">
@@ -647,7 +741,9 @@ function Stat({
         {icon}
         {label}
       </span>
-      <span className="dash-heading mt-1 block text-lg font-extrabold">{value}</span>
+      <span className="dash-heading mt-1 block text-lg font-extrabold">
+        {value}
+      </span>
     </div>
   );
 }

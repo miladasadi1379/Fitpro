@@ -1,0 +1,4045 @@
+/* ==========================================================================
+   پنل ادمین / مربی — زمینه‌ی سفید، هاله‌های ابر مانند و کارت‌های شیشه‌ای
+
+   فهرست بخش‌ها به ترتیب فایل:
+   ۱) متغیرها، هاله‌ها و پوسته
+   ۲) نوار بالای ثابت، کارت‌ها، دکمه‌ها و آواتار
+   ۳) داشبورد: شبکه، آمار، فیلترها و کارت دانشجو
+   ۴) حلقه، پنل جزئیات، نمودار و یادداشت
+   ۵) جدول‌ها، مدال‌ها، برنامه‌ها و برنامه‌ساز
+   ۶) تغذیه، محتوا، گفتگوها، گزارش، تنظیمات، قفل رمز و اسکلتون
+   ۷) ریسپانسیو (۹۰۰px و کمتر) — سایدبار فقط آیکون
+   ۸) لایه‌ی دوم ظاهر: گلس پررنگ‌تر
+   ۹) فیلدها، دکمه‌ها، اعلان، منوی حساب و نمودارها
+   ۱۰) پشتیبانی، اکاردئون، خطای فیلد و نمایش درصد
+   ========================================================================== */
+
+.admin-page {
+  --admin-bg: #ffffff;
+  --admin-ink: #12271d;
+  --admin-muted: #5d7669;
+  --admin-green: #158a52;
+  --admin-green-soft: #e7f5ec;
+  --admin-line: rgba(21, 138, 82, 0.14);
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background-color: var(--admin-bg);
+  color: var(--admin-ink);
+  /* clip به‌جای hidden تا sticky سایدبار و نوار بالا از کار نیفتد */
+  overflow-x: clip;
+}
+
+.dark .admin-page {
+  --admin-bg: #071310;
+  --admin-ink: #e7fff1;
+  --admin-muted: #9db8aa;
+  --admin-green: #39d98a;
+  --admin-green-soft: rgba(57, 217, 138, 0.12);
+  --admin-line: rgba(57, 217, 138, 0.16);
+  background-color: var(--admin-bg);
+}
+
+/* هاله‌های ابر مانند پشت کارت‌ها */
+.admin-mist {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.admin-blob {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.85;
+  animation: admin-drift 22s ease-in-out infinite alternate;
+}
+
+.admin-blob-1 {
+  top: -8rem;
+  right: 12%;
+  width: 34rem;
+  height: 28rem;
+  background: radial-gradient(circle at 40% 40%, rgba(34, 197, 94, 0.22), transparent 70%);
+}
+
+.admin-blob-2 {
+  top: 22%;
+  left: -10rem;
+  width: 30rem;
+  height: 30rem;
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), transparent 72%);
+  animation-delay: -6s;
+}
+
+.admin-blob-3 {
+  bottom: -10rem;
+  right: 8%;
+  width: 32rem;
+  height: 26rem;
+  background: radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.14), transparent 72%);
+  animation-delay: -12s;
+}
+
+.dark .admin-blob-1 {
+  background: radial-gradient(circle at 40% 40%, rgba(57, 217, 138, 0.18), transparent 70%);
+}
+
+.dark .admin-blob-2 {
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.12), transparent 72%);
+}
+
+.dark .admin-blob-3 {
+  background: radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.1), transparent 72%);
+}
+
+@keyframes admin-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-2rem, 1.5rem, 0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-blob {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- پوسته */
+.admin-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.85rem;
+}
+
+.admin-side {
+  position: sticky;
+  top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 16rem;
+  height: calc(100vh - 1.7rem);
+  padding: 1rem 0.75rem;
+  border-radius: 1.6rem;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 30px 60px -46px rgba(18, 60, 39, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  transition: width 220ms ease;
+}
+
+.dark .admin-side {
+  background-color: rgba(9, 26, 18, 0.6);
+  border-color: rgba(57, 217, 138, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 60px -46px rgba(0, 0, 0, 0.9);
+}
+
+.admin-brand {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 0.75rem;
+}
+
+.admin-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.admin-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.admin-link:hover {
+  color: var(--admin-ink);
+  background-color: rgba(21, 138, 82, 0.07);
+}
+
+.admin-link[data-active="true"] {
+  color: #f3fff8;
+  background-image: linear-gradient(140deg, #1f9a60 0%, #158a52 55%, #0f6a44 100%);
+  box-shadow:
+    0 18px 30px -22px rgba(16, 78, 50, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.dark .admin-link[data-active="true"] {
+  color: #06231a;
+  background-image: linear-gradient(140deg, #39d98a, #1f9a60);
+}
+
+.admin-side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-quote {
+  display: flex;
+  gap: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.9rem;
+  font-size: 0.68rem;
+  line-height: 1.7;
+  color: var(--admin-muted);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-quote svg {
+  flex: none;
+  color: var(--admin-green);
+  margin-top: 0.15rem;
+}
+
+.admin-me {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  background-color: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--admin-line);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.admin-me:hover,
+.admin-me[data-open="true"] {
+  background-color: rgba(21, 138, 82, 0.08);
+  border-color: rgba(21, 138, 82, 0.28);
+}
+
+.dark .admin-me:hover,
+.dark .admin-me[data-open="true"] {
+  background-color: rgba(57, 217, 138, 0.1);
+  border-color: rgba(57, 217, 138, 0.26);
+}
+
+.dark .admin-me {
+  background-color: rgba(9, 26, 18, 0.5);
+}
+
+.admin-me-avatar {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.admin-me-text {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-me-hello {
+  display: block;
+  font-size: 0.58rem;
+  color: var(--admin-green);
+  font-weight: 700;
+}
+
+.admin-me-name {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-me-role {
+  display: block;
+  font-size: 0.66rem;
+  color: var(--admin-muted);
+}
+
+.admin-lock {
+  display: grid;
+  place-items: center;
+  flex: none;
+  pointer-events: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.75rem;
+  color: var(--admin-muted);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.admin-lock:hover {
+  color: #fff;
+  background-color: var(--admin-green);
+}
+
+.admin-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------- نوار بالای ثابت */
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.85rem;
+  border-radius: 1.35rem;
+  background-color: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 22px 44px -40px rgba(18, 60, 39, 0.6);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+.dark .admin-topbar {
+  background-color: rgba(9, 26, 18, 0.75);
+  border-color: rgba(57, 217, 138, 0.14);
+}
+
+.admin-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 19rem;
+  max-width: 19rem;
+  margin-inline-end: auto;
+  min-width: 0;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.95rem;
+  color: var(--admin-muted);
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-search {
+  background-color: rgba(9, 26, 18, 0.55);
+}
+
+.admin-search input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--admin-ink);
+  background: transparent;
+  outline: none;
+}
+
+.admin-search input::placeholder {
+  color: var(--admin-muted);
+  opacity: 0.8;
+}
+
+.admin-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+}
+
+.admin-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.8rem;
+  color: var(--admin-muted);
+  background-color: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.dark .admin-icon-btn {
+  background-color: rgba(9, 26, 18, 0.5);
+}
+
+.admin-icon-btn:hover {
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-icon-btn-sm {
+  width: 1.95rem;
+  height: 1.95rem;
+  border-radius: 0.65rem;
+}
+
+.admin-icon-danger:hover {
+  color: #e11d48;
+  background-color: rgba(225, 29, 72, 0.1);
+}
+
+.admin-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+}
+
+/* --------------------------------------------------------------- کارت‌ها */
+.admin-card {
+  position: relative;
+  padding: 1rem;
+  border-radius: 1.35rem;
+  background-color: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 24px 48px -42px rgba(18, 60, 39, 0.5);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.dark .admin-card {
+  background-color: rgba(9, 26, 18, 0.55);
+  border-color: rgba(57, 217, 138, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 24px 48px -42px rgba(0, 0, 0, 0.9);
+}
+
+.admin-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.admin-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.admin-link-mini {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--admin-green);
+}
+
+.admin-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-eyebrow {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-page-title {
+  margin-top: 0.4rem;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.admin-page-sub {
+  margin-top: 0.35rem;
+  max-width: 44rem;
+  font-size: 0.76rem;
+  line-height: 1.9;
+  color: var(--admin-muted);
+}
+
+.admin-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* --------------------------------------------------------------- دکمه‌ها */
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.9rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.admin-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.admin-btn-primary {
+  color: #f4fff9;
+  background-image: linear-gradient(140deg, #1f9a60, #158a52 60%, #0f6a44);
+  box-shadow: 0 16px 30px -22px rgba(16, 78, 50, 0.9);
+}
+
+.dark .admin-btn-primary {
+  color: #06231a;
+  background-image: linear-gradient(140deg, #39d98a, #1f9a60);
+}
+
+.admin-btn-ghost {
+  color: var(--admin-ink);
+  background-color: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-btn-ghost {
+  background-color: rgba(9, 26, 18, 0.5);
+}
+
+.admin-btn-ghost:hover:not(:disabled) {
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-btn-sm {
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.7rem;
+  font-size: 0.7rem;
+}
+
+/* --------------------------------------------------------------- آواتار */
+.admin-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background-color: var(--admin-green-soft);
+  box-shadow: 0 10px 22px -18px rgba(18, 60, 39, 0.8);
+}
+
+.admin-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-avatar.is-ring {
+  border-color: var(--admin-green);
+  box-shadow:
+    0 0 0 3px rgba(21, 138, 82, 0.14),
+    0 12px 24px -18px rgba(18, 60, 39, 0.8);
+}
+
+.admin-avatar-badge {
+  position: absolute;
+  right: -0.1rem;
+  bottom: -0.1rem;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 9999px;
+  color: #fff;
+  background-color: var(--admin-green);
+  border: 2px solid #fff;
+}
+
+.dark .admin-avatar-badge {
+  color: #06231a;
+  border-color: #071310;
+}
+
+/* ------------------------------------------------------- داشبورد: شبکه */
+.admin-dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 1rem;
+  align-items: start;
+}
+
+.admin-dash-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.admin-dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.admin-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 9.5rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.6rem;
+  overflow: hidden;
+  color: #f3fff8;
+  background-image: linear-gradient(125deg, #1f9a60 0%, #148050 48%, #0d5c3d 100%);
+  box-shadow: 0 30px 50px -38px rgba(16, 78, 50, 0.9);
+}
+
+.admin-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+.admin-hero-text {
+  position: relative;
+  z-index: 2;
+  max-width: 32rem;
+}
+
+.admin-hero .admin-eyebrow {
+  color: #eafff2;
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.admin-hero-title {
+  margin-top: 0.4rem;
+  font-size: 1.55rem;
+  font-weight: 900;
+}
+
+.admin-hero-sub {
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  line-height: 1.95;
+  opacity: 0.92;
+}
+
+.admin-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.admin-hero .admin-btn-primary {
+  color: #0d5c3d;
+  background-image: none;
+  background-color: #f3fff8;
+  box-shadow: none;
+}
+
+.admin-hero .admin-btn-ghost {
+  color: #f3fff8;
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.admin-hero-art {
+  position: absolute;
+  left: -1.5rem;
+  bottom: -2rem;
+  width: 15rem;
+  height: auto;
+  opacity: 0.22;
+  filter: saturate(0);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------- آمار بالای پنل */
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 1.2rem;
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 20px 36px -34px rgba(18, 60, 39, 0.55);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.dark .admin-stat {
+  background-color: rgba(9, 26, 18, 0.55);
+  border-color: rgba(57, 217, 138, 0.12);
+}
+
+.admin-stat-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.9rem;
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-stat-mint .admin-stat-icon {
+  color: #0f766e;
+  background-color: rgba(45, 212, 191, 0.16);
+}
+
+.admin-stat-sky .admin-stat-icon {
+  color: #0284c7;
+  background-color: rgba(56, 189, 248, 0.16);
+}
+
+.admin-stat-amber .admin-stat-icon {
+  color: #b45309;
+  background-color: rgba(245, 158, 11, 0.16);
+}
+
+.admin-stat-value {
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-stat-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-stat-hint {
+  margin-top: 0.1rem;
+  font-size: 0.62rem;
+  color: var(--admin-green);
+}
+
+/* --------------------------------------------------------------- فیلترها */
+.admin-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.admin-search-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 12rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.85rem;
+  color: var(--admin-muted);
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-search-inline {
+  background-color: rgba(9, 26, 18, 0.55);
+}
+
+.admin-search-inline input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.76rem;
+  color: var(--admin-ink);
+  background: transparent;
+  outline: none;
+}
+
+.admin-select,
+.admin-input {
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.75rem;
+  font-family: inherit;
+  font-size: 0.74rem;
+  color: var(--admin-ink);
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--admin-line);
+  outline: none;
+}
+
+.dark .admin-select,
+.dark .admin-input {
+  background-color: rgba(9, 26, 18, 0.6);
+}
+
+.admin-select:focus,
+.admin-input:focus {
+  border-color: var(--admin-green);
+  box-shadow: 0 0 0 3px rgba(21, 138, 82, 0.12);
+}
+
+.admin-input-sm {
+  width: 4.6rem;
+  text-align: center;
+}
+
+.admin-input-rest {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.66rem;
+  color: var(--admin-muted);
+}
+
+.admin-filter-count {
+  padding: 0.35rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+  background-color: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-chip {
+  background-color: rgba(9, 26, 18, 0.5);
+}
+
+/* --------------------------------------------------- کارت‌های دانشجو */
+.admin-student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-student-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  text-align: right;
+  border-radius: 1.25rem;
+  background-color: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 20px 38px -36px rgba(18, 60, 39, 0.6);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.dark .admin-student-card {
+  background-color: rgba(9, 26, 18, 0.55);
+  border-color: rgba(57, 217, 138, 0.12);
+}
+
+.admin-student-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(21, 138, 82, 0.35);
+}
+
+.admin-student-card[data-active="true"] {
+  border-color: var(--admin-green);
+  box-shadow:
+    0 0 0 3px rgba(21, 138, 82, 0.12),
+    0 24px 40px -34px rgba(18, 60, 39, 0.7);
+}
+
+.admin-student-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.admin-student-id {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.admin-student-name {
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-student-goal {
+  font-size: 0.66rem;
+  color: var(--admin-muted);
+}
+
+.admin-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+  background-color: rgba(148, 163, 184, 0.16);
+}
+
+.admin-status-dot.is-on {
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-status-dot::before {
+  content: "";
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+}
+
+.admin-student-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.admin-student-bar {
+  flex: 1;
+  height: 0.4rem;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: rgba(21, 138, 82, 0.12);
+}
+
+.admin-student-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-image: linear-gradient(90deg, #34d399, #158a52);
+}
+
+.admin-student-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  font-size: 0.63rem;
+  color: var(--admin-muted);
+  border-top: 1px dashed var(--admin-line);
+}
+
+.admin-student-sessions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+/* ------------------------------------------------------------------ حلقه */
+.admin-ring {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 9999px;
+}
+
+.admin-ring-core {
+  display: grid;
+  place-items: center;
+  width: 78%;
+  height: 78%;
+  padding: 0.2rem;
+  text-align: center;
+  border-radius: 9999px;
+  background-color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .admin-ring-core {
+  background-color: #0b1e16;
+}
+
+.admin-ring-value {
+  font-size: 0.85rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-ring-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-ring-caption {
+  font-size: 0.56rem;
+  color: var(--admin-muted);
+}
+
+/* --------------------------------------------------- پنل جزئیات دانشجو */
+.admin-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.admin-detail-name {
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.admin-detail-goal {
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+}
+
+.admin-detail-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.admin-detail-chips span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.45rem 0.25rem;
+  text-align: center;
+  font-size: 0.6rem;
+  color: var(--admin-muted);
+  border-radius: 0.8rem;
+  background-color: rgba(21, 138, 82, 0.06);
+}
+
+.admin-detail-chips b {
+  font-size: 0.8rem;
+  color: var(--admin-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-detail-body {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+}
+
+.admin-detail-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-mini-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-mini-bar-track {
+  display: block;
+  width: 100%;
+  height: 0.35rem;
+  margin-top: 0.2rem;
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: rgba(21, 138, 82, 0.12);
+}
+
+.admin-mini-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.admin-detail-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.8rem 0;
+}
+
+/* ---------------------------------------------------------- بذل و نمودار */
+.admin-chart svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.admin-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.2rem;
+  margin-top: 0.35rem;
+  font-size: 0.58rem;
+  color: var(--admin-muted);
+}
+
+.admin-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.admin-feed li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--admin-line);
+}
+
+.admin-feed li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.admin-feed-dot {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-top: 0.4rem;
+  border-radius: 9999px;
+  background-color: var(--admin-green);
+}
+
+.admin-feed-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.admin-feed-meta {
+  font-size: 0.64rem;
+  line-height: 1.8;
+  color: var(--admin-muted);
+}
+
+/* -------------------------------------------------------------- یادداشت */
+.admin-note-text {
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.9rem;
+  font-size: 0.72rem;
+  line-height: 1.9;
+  color: var(--admin-muted);
+  background-color: rgba(21, 138, 82, 0.06);
+}
+
+.admin-note-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.admin-note-form textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.8rem;
+  font-family: inherit;
+  font-size: 0.72rem;
+  color: var(--admin-ink);
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--admin-line);
+  outline: none;
+  resize: vertical;
+}
+
+.dark .admin-note-form textarea {
+  background-color: rgba(9, 26, 18, 0.6);
+}
+
+.admin-note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-note-list li {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.9rem;
+  font-size: 0.74rem;
+  line-height: 1.9;
+  color: var(--admin-ink);
+  background-color: rgba(21, 138, 82, 0.06);
+}
+
+.admin-note-date {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.62rem;
+  color: var(--admin-muted);
+}
+
+/* --------------------------------------------------------------- جدول‌ها */
+.admin-table-wrap {
+  padding: 0.4rem;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+}
+
+.admin-table thead th {
+  padding: 0.6rem 0.6rem;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-align: right;
+  color: var(--admin-muted);
+  border-bottom: 1px solid var(--admin-line);
+  white-space: nowrap;
+}
+
+.admin-table tbody td {
+  padding: 0.6rem;
+  vertical-align: middle;
+  border-bottom: 1px dashed var(--admin-line);
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table tbody tr:hover {
+  background-color: rgba(21, 138, 82, 0.04);
+}
+
+.admin-table-user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 10rem;
+}
+
+.admin-table-name {
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.admin-table-meta {
+  font-size: 0.64rem;
+  color: var(--admin-muted);
+}
+
+.admin-table-text {
+  font-size: 0.7rem;
+  color: var(--admin-muted);
+}
+
+.admin-table-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: flex-start;
+}
+
+.admin-table-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.admin-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.admin-badge::before {
+  content: "";
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+}
+
+.admin-badge-on {
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-badge-muted {
+  color: #64748b;
+  background-color: rgba(148, 163, 184, 0.16);
+}
+
+.admin-badge-draft {
+  color: #b45309;
+  background-color: rgba(245, 158, 11, 0.16);
+}
+
+.admin-badge-green {
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-badge-amber {
+  color: #b45309;
+  background-color: rgba(245, 158, 11, 0.16);
+}
+
+/* ---------------------------------------------------------------- مدال‌ها */
+.admin-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background-color: rgba(6, 23, 16, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.admin-modal-card {
+  width: 100%;
+  max-width: 22rem;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.admin-modal-wide {
+  max-width: 32rem;
+}
+
+.admin-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.6rem;
+}
+
+.admin-field > span {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--admin-muted);
+}
+
+.admin-field input,
+.admin-field textarea {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.75rem;
+  font-family: inherit;
+  font-size: 0.76rem;
+  color: var(--admin-ink);
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--admin-line);
+  outline: none;
+}
+
+.dark .admin-field input,
+.dark .admin-field textarea {
+  background-color: rgba(9, 26, 18, 0.6);
+}
+
+.admin-field input:focus,
+.admin-field textarea:focus {
+  border-color: var(--admin-green);
+  box-shadow: 0 0 0 3px rgba(21, 138, 82, 0.12);
+}
+
+.admin-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.admin-empty-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.admin-empty-text {
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  line-height: 1.9;
+  color: var(--admin-muted);
+}
+
+/* --------------------------------------------------------- برنامه‌ها */
+.admin-program-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-program-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.admin-program-cover {
+  position: relative;
+  height: 8.5rem;
+}
+
+.admin-program-cover img {
+  object-fit: cover;
+}
+
+.admin-program-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(180deg, rgba(6, 35, 24, 0.05), rgba(6, 35, 24, 0.45));
+}
+
+.admin-program-cover-badge {
+  position: absolute;
+  z-index: 2;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #f4fff9;
+  background-color: rgba(9, 45, 30, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.admin-program-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem;
+}
+
+.admin-program-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.admin-program-title {
+  font-size: 0.84rem;
+  font-weight: 900;
+  line-height: 1.7;
+}
+
+.admin-program-desc {
+  font-size: 0.68rem;
+  line-height: 1.85;
+  color: var(--admin-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.admin-program-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--admin-green);
+}
+
+.admin-program-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.45rem 0;
+  border-top: 1px dashed var(--admin-line);
+  border-bottom: 1px dashed var(--admin-line);
+}
+
+.admin-program-stats span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.6rem;
+  color: var(--admin-muted);
+}
+
+.admin-program-stats b {
+  font-size: 0.8rem;
+  color: var(--admin-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ برنامه‌ساز */
+.admin-builder-grid {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.admin-builder-students {
+  position: sticky;
+  top: 5rem;
+}
+
+.admin-builder-student-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 26rem;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.admin-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.9rem;
+  text-align: right;
+  border: 1px solid transparent;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.admin-pick-row:hover {
+  background-color: rgba(21, 138, 82, 0.06);
+}
+
+.admin-pick-row[data-active="true"] {
+  border-color: var(--admin-green);
+  background-color: rgba(21, 138, 82, 0.08);
+}
+
+.admin-pick-name {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.admin-pick-meta {
+  display: block;
+  font-size: 0.62rem;
+  color: var(--admin-muted);
+}
+
+.admin-pick-check {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  color: #fff;
+  background-color: var(--admin-green);
+}
+
+.dark .admin-pick-check {
+  color: #06231a;
+}
+
+.admin-builder-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.admin-day-track {
+  display: flex;
+  gap: 0.55rem;
+  padding-bottom: 0.35rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.admin-day-track::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-day-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  flex: none;
+  width: 8.5rem;
+  padding: 0.65rem 0.7rem;
+  text-align: right;
+  scroll-snap-align: start;
+  border-radius: 1.1rem;
+  color: var(--admin-ink);
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 32px -34px rgba(18, 60, 39, 0.6);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.dark .admin-day-card {
+  background-color: rgba(9, 26, 18, 0.55);
+  border-color: rgba(57, 217, 138, 0.12);
+}
+
+.admin-day-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(21, 138, 82, 0.35);
+}
+
+.admin-day-card[data-active="true"] {
+  color: #f4fff9;
+  border-color: var(--admin-green);
+  background-image: linear-gradient(140deg, #1f9a60, #158a52 60%, #0f6a44);
+}
+
+.dark .admin-day-card[data-active="true"] {
+  color: #06231a;
+  background-image: linear-gradient(140deg, #39d98a, #1f9a60);
+}
+
+.admin-day-icon {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-bottom: 0.2rem;
+  border-radius: 0.7rem;
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-day-card[data-active="true"] .admin-day-icon {
+  color: inherit;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.admin-day-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.admin-day-focus {
+  font-size: 0.6rem;
+  opacity: 0.78;
+}
+
+.admin-day-count {
+  font-size: 0.58rem;
+  opacity: 0.7;
+}
+
+.admin-builder-day-fields,
+.admin-builder-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.admin-builder-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.admin-field-wide {
+  grid-column: span 2;
+}
+
+.admin-drag-cell {
+  color: var(--admin-muted);
+  width: 1.5rem;
+}
+
+.admin-exercise-thumb,
+.admin-content-thumb {
+  position: relative;
+  display: block;
+  width: 3.4rem;
+  height: 2.4rem;
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background-color: var(--admin-green-soft);
+}
+
+.admin-content-thumb {
+  width: 4.2rem;
+  height: 2.9rem;
+  flex: none;
+}
+
+.admin-exercise-thumb img,
+.admin-content-thumb img {
+  object-fit: cover;
+}
+
+.admin-exercise-table .admin-input {
+  min-width: 5rem;
+}
+
+.admin-builder-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--admin-line);
+}
+
+.admin-builder-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.8rem;
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+  background-color: rgba(21, 138, 82, 0.06);
+}
+
+.admin-builder-summary b {
+  color: var(--admin-ink);
+}
+
+/* --------------------------------------------------------------- تغذیه */
+.admin-nutrition-grid {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.admin-nutrition-ring-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-nutrition-target {
+  font-size: 0.66rem;
+  color: var(--admin-muted);
+}
+
+.admin-nutrition-macros {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--admin-line);
+}
+
+.admin-macro-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+}
+
+.admin-macro-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+}
+
+.admin-macro-label {
+  flex: 1;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-macro-value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-macro-pct {
+  min-width: 2.4rem;
+  text-align: left;
+  font-size: 0.64rem;
+  color: var(--admin-green);
+}
+
+.admin-goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.admin-goal-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.admin-goal-list svg {
+  color: var(--admin-green);
+}
+
+.admin-tip-card p {
+  font-size: 0.72rem;
+  line-height: 1.95;
+  color: var(--admin-muted);
+}
+
+.admin-tip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.admin-tip-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+.admin-day-tabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.3rem;
+  scrollbar-width: none;
+}
+
+.admin-day-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-day-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 5.5rem;
+  padding: 0.55rem 0.5rem;
+  border-radius: 0.95rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--admin-ink);
+  background-color: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.dark .admin-day-tab {
+  background-color: rgba(9, 26, 18, 0.55);
+  border-color: rgba(57, 217, 138, 0.12);
+}
+
+.admin-day-tab[data-active="true"] {
+  color: #f4fff9;
+  border-color: var(--admin-green);
+  background-image: linear-gradient(140deg, #1f9a60, #158a52 60%, #0f6a44);
+}
+
+.dark .admin-day-tab[data-active="true"] {
+  color: #06231a;
+  background-image: linear-gradient(140deg, #39d98a, #1f9a60);
+}
+
+.admin-day-tab-kcal {
+  font-size: 0.6rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.admin-meal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.admin-meal-row {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.admin-meal-image {
+  position: relative;
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  background-color: var(--admin-green-soft);
+}
+
+.admin-meal-image img {
+  object-fit: cover;
+}
+
+.admin-meal-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-meal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-meal-head h3 {
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.admin-meal-kcal {
+  margin-right: auto;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--admin-green);
+}
+
+.admin-meal-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.3rem 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.admin-meal-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+}
+
+.admin-meal-item-name {
+  font-weight: 700;
+}
+
+.admin-meal-item-amount {
+  font-size: 0.62rem;
+  color: var(--admin-muted);
+}
+
+.admin-meal-item-macros {
+  font-size: 0.6rem;
+  color: var(--admin-green);
+}
+
+.admin-meal-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  font-size: 0.64rem;
+  color: var(--admin-muted);
+  border-top: 1px dashed var(--admin-line);
+}
+
+.admin-meal-macros b {
+  color: var(--admin-ink);
+}
+
+.admin-nutrition-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.admin-nutrition-foot .admin-field {
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 9rem;
+}
+
+/* ---------------------------------------------------------------- محتوا */
+.admin-content-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--admin-muted);
+  background-color: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-tab {
+  background-color: rgba(9, 26, 18, 0.5);
+}
+
+.admin-tab[data-active="true"] {
+  color: #f4fff9;
+  border-color: var(--admin-green);
+  background-image: linear-gradient(140deg, #1f9a60, #158a52);
+}
+
+.dark .admin-tab[data-active="true"] {
+  color: #06231a;
+  background-image: linear-gradient(140deg, #39d98a, #1f9a60);
+}
+
+.admin-tab-count {
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  font-size: 0.6rem;
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+.admin-content-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 15rem;
+}
+
+.admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.5rem 0.2rem;
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+}
+
+.admin-pagination-buttons {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.admin-page-btn {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--admin-muted);
+  border: 1px solid var(--admin-line);
+}
+
+.admin-page-btn[data-active="true"] {
+  color: #f4fff9;
+  border-color: var(--admin-green);
+  background-color: var(--admin-green);
+}
+
+.dark .admin-page-btn[data-active="true"] {
+  color: #06231a;
+}
+
+/* -------------------------------------------------------------- گفتگوها */
+.admin-chat-grid {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr) 15rem;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.admin-chat-list {
+  min-height: 32rem;
+}
+
+.admin-chat-threads {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 34rem;
+  overflow-y: auto;
+}
+
+.admin-thread {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: 0.95rem;
+  text-align: right;
+  border: 1px solid transparent;
+}
+
+.admin-thread:hover {
+  background-color: rgba(21, 138, 82, 0.05);
+}
+
+.admin-thread[data-active="true"] {
+  border-color: var(--admin-green);
+  background-color: rgba(21, 138, 82, 0.08);
+}
+
+.admin-thread-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.admin-thread-name {
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.admin-thread-time {
+  font-size: 0.58rem;
+  color: var(--admin-muted);
+  white-space: nowrap;
+}
+
+.admin-thread-preview {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.63rem;
+  color: var(--admin-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 11rem;
+}
+
+.admin-thread-unread {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 9999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fff;
+  background-color: var(--admin-green);
+}
+
+.dark .admin-thread-unread {
+  color: #06231a;
+}
+
+.admin-chat-thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 32rem;
+  padding: 0;
+}
+
+.admin-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-chat-head .admin-badge {
+  margin-right: auto;
+}
+
+.admin-chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+  padding: 0.8rem 0.9rem;
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+.admin-chat-date {
+  align-self: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.6rem;
+  color: var(--admin-muted);
+  background-color: rgba(148, 163, 184, 0.14);
+}
+
+.admin-bubble {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  max-width: 85%;
+}
+
+.admin-bubble.is-coach {
+  align-self: flex-start;
+  flex-direction: row-reverse;
+}
+
+.admin-bubble-body {
+  padding: 0.5rem 0.7rem;
+  border-radius: 1rem;
+  font-size: 0.74rem;
+  line-height: 1.9;
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-bubble-body {
+  background-color: rgba(9, 26, 18, 0.7);
+}
+
+.admin-bubble.is-coach .admin-bubble-body {
+  color: #f4fff9;
+  border-color: transparent;
+  background-image: linear-gradient(140deg, #1f9a60, #158a52);
+}
+
+.dark .admin-bubble.is-coach .admin-bubble-body {
+  color: #06231a;
+  background-image: linear-gradient(140deg, #39d98a, #1f9a60);
+}
+
+.admin-bubble-time {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.55rem;
+  opacity: 0.65;
+  text-align: left;
+}
+
+.admin-chat-composer {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.75rem;
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-chat-composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  color: var(--admin-ink);
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--admin-line);
+  outline: none;
+}
+
+.dark .admin-chat-composer input {
+  background-color: rgba(9, 26, 18, 0.6);
+}
+
+.admin-send-btn {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 9999px;
+  color: #f4fff9;
+  background-image: linear-gradient(140deg, #1f9a60, #158a52);
+}
+
+.dark .admin-send-btn {
+  color: #06231a;
+  background-image: linear-gradient(140deg, #39d98a, #1f9a60);
+}
+
+.admin-send-btn:disabled {
+  opacity: 0.5;
+}
+
+.admin-chat-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: center;
+}
+
+.admin-chat-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.admin-chat-profile .admin-mini-bar {
+  width: 100%;
+  text-align: right;
+}
+
+.admin-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
+}
+
+.admin-quick {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.8rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+  background-color: rgba(21, 138, 82, 0.06);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.admin-quick:hover {
+  color: var(--admin-green);
+  background-color: var(--admin-green-soft);
+}
+
+/* --------------------------------------------------------------- گزارش */
+.admin-week-bars {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.4rem;
+  align-items: end;
+}
+
+.admin-week-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.admin-week-value {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--admin-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-week-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 8rem;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background-image: linear-gradient(180deg, rgba(21, 138, 82, 0.04), rgba(21, 138, 82, 0.1));
+}
+
+.admin-week-fill {
+  width: 100%;
+  border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
+  background-image: linear-gradient(180deg, #34d399, #158a52);
+  transition: height 450ms ease;
+}
+
+.admin-week-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.admin-week-meta {
+  font-size: 0.56rem;
+  color: var(--admin-muted);
+}
+
+/* --------------------------------------------------------------- تنظیمات */
+.admin-settings-grid {
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.admin-settings-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: center;
+}
+
+.admin-settings-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+/* ---------------------------------------------------------------- قفل رمز */
+.admin-gate-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.admin-gate-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 23rem;
+  padding: 1.75rem 1.5rem;
+  text-align: center;
+  border-radius: 1.75rem;
+  background-color: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 40px 70px -50px rgba(18, 60, 39, 0.7);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+
+.dark .admin-gate-card {
+  background-color: rgba(9, 26, 18, 0.78);
+  border-color: rgba(57, 217, 138, 0.16);
+}
+
+.admin-gate-avatar {
+  position: relative;
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  margin-top: 0.4rem;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 2px solid var(--admin-green);
+  box-shadow: 0 0 0 4px rgba(21, 138, 82, 0.14);
+}
+
+.admin-gate-avatar img {
+  object-fit: cover;
+}
+
+.admin-gate-title {
+  margin-top: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.admin-gate-text {
+  font-size: 0.76rem;
+  line-height: 1.95;
+  color: var(--admin-muted);
+}
+
+.admin-gate-email {
+  font-size: 0.68rem;
+  color: var(--admin-green);
+}
+
+.admin-gate-form {
+  width: 100%;
+  margin-top: 0.85rem;
+  text-align: right;
+}
+
+.admin-gate-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--admin-muted);
+}
+
+.admin-gate-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  margin-bottom: 0.6rem;
+  border-radius: 0.9rem;
+  color: var(--admin-muted);
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-gate-input {
+  background-color: rgba(9, 26, 18, 0.6);
+}
+
+.admin-gate-input input {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 0.95rem;
+  letter-spacing: 0.3em;
+  color: var(--admin-ink);
+  background: transparent;
+  outline: none;
+}
+
+.admin-bell-dot-mini {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline-start: 0.3rem;
+  border-radius: 999px;
+  background-color: var(--admin-green);
+  vertical-align: middle;
+}
+
+.admin-gate-eye {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  color: var(--admin-muted);
+  background: transparent;
+  transition: color 160ms ease;
+}
+
+.admin-gate-eye:hover {
+  color: var(--admin-green);
+}
+
+/* نمایش/پنهان کردن رمز در فرم‌های تنظیمات */
+.admin-password-wrap {
+  position: relative;
+}
+
+.admin-password-wrap input {
+  padding-right: 2.2rem;
+}
+
+.admin-password-eye {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 0.5rem;
+  color: var(--admin-muted);
+  background: transparent;
+  transition: color 160ms ease;
+}
+
+.admin-password-eye:hover {
+  color: var(--admin-green);
+}
+
+.admin-gate-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-gate-back:hover {
+  color: var(--admin-green);
+}
+
+/* -------------------------------------------------------------- اسکلتون */
+.admin-skeleton-side,
+.admin-skeleton-card,
+.admin-skeleton-line {
+  display: block;
+  border-radius: 1.2rem;
+  background-color: rgba(21, 138, 82, 0.06);
+  animation: admin-pulse 1.6s ease-in-out infinite;
+}
+
+.admin-skeleton-line {
+  height: 2rem;
+  border-radius: 0.9rem;
+}
+
+.admin-skeleton-card {
+  height: 9rem;
+  margin-bottom: 1rem;
+}
+
+@keyframes admin-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ============================ ریسپانسیو ============================ */
+@media (max-width: 1280px) {
+  .admin-dash-grid {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+
+  .admin-chat-grid {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .admin-chat-grid > aside:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .admin-dash-grid,
+  .admin-builder-grid,
+  .admin-nutrition-grid,
+  .admin-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-builder-students {
+    position: static;
+  }
+
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-builder-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-week-bars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* در حالت ریسپانسیو سایدبار فقط آیکون‌ها را نشان بده */
+@media (max-width: 900px) {
+  .admin-shell {
+    gap: 0.6rem;
+    padding: 0.6rem;
+  }
+
+  .admin-side {
+    top: 0.6rem;
+    width: 4.25rem;
+    height: calc(100vh - 1.2rem);
+    align-items: center;
+    padding: 0.6rem 0.4rem;
+    border-radius: 1.3rem;
+  }
+
+  .admin-brand {
+    padding-bottom: 0.4rem;
+  }
+
+  .admin-brand img {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .admin-link {
+    justify-content: center;
+    width: 100%;
+    padding: 0.6rem 0;
+    border-radius: 0.85rem;
+  }
+
+  .admin-side .admin-link-label,
+  .admin-side .admin-quote,
+  .admin-side .admin-me-text,
+  .admin-side .admin-lock {
+    display: none !important;
+  }
+
+  .admin-me {
+    padding: 0.25rem;
+    border: none;
+    background: transparent;
+  }
+
+  .admin-me-avatar .admin-avatar {
+    width: 2.35rem !important;
+    height: 2.35rem !important;
+  }
+
+  .admin-me-avatar .admin-avatar-badge {
+    display: none;
+  }
+
+  .admin-chat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-topbar {
+    padding: 0.6rem 0.7rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-side {
+    width: 3.75rem;
+  }
+
+  .admin-page-title {
+    font-size: 1.1rem;
+  }
+
+  .admin-hero {
+    min-height: auto;
+    padding: 1.1rem;
+  }
+
+  .admin-hero-title {
+    font-size: 1.25rem;
+  }
+
+  .admin-hero-art {
+    display: none;
+  }
+
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .admin-stat {
+    padding: 0.65rem;
+  }
+
+  .admin-stat-icon {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+
+  .admin-search {
+    padding: 0.45rem 0.6rem;
+  }
+
+  .admin-search input {
+    font-size: 0.7rem;
+  }
+
+  .admin-top-actions {
+    gap: 0.25rem;
+  }
+
+  .admin-icon-btn {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .admin-builder-day-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-meal-row {
+    flex-direction: column;
+  }
+
+  .admin-meal-image {
+    width: 100%;
+    height: 7rem;
+  }
+
+  .admin-detail-body {
+    flex-direction: column;
+  }
+
+  .admin-detail-bars {
+    width: 100%;
+  }
+
+  .admin-week-bars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 0.8rem;
+  }
+
+  .admin-week-track {
+    height: 5.5rem;
+  }
+
+  .admin-note-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-pagination {
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   لایه‌ی دوم ظاهر: زمینه‌ی تیره‌تر، هاله‌های پررنگ‌تر و گلس واضح‌تر
+   ========================================================================== */
+
+.admin-page {
+  --admin-bg: #eef4ea;
+  background-image:
+    radial-gradient(60rem 40rem at 82% -8%, rgba(34, 197, 94, 0.18), transparent 70%),
+    radial-gradient(50rem 35rem at 4% 32%, rgba(56, 189, 248, 0.14), transparent 72%),
+    radial-gradient(46rem 32rem at 70% 102%, rgba(167, 139, 250, 0.12), transparent 72%);
+}
+
+.dark .admin-page {
+  --admin-bg: #050f0c;
+  background-image:
+    radial-gradient(60rem 40rem at 82% -8%, rgba(57, 217, 138, 0.14), transparent 70%),
+    radial-gradient(50rem 35rem at 4% 32%, rgba(56, 189, 248, 0.1), transparent 72%),
+    radial-gradient(46rem 32rem at 70% 102%, rgba(167, 139, 250, 0.1), transparent 72%);
+}
+
+.admin-blob {
+  opacity: 1;
+  filter: blur(64px);
+}
+
+.admin-blob-1 {
+  background: radial-gradient(circle at 40% 40%, rgba(34, 197, 94, 0.38), transparent 68%);
+}
+
+.admin-blob-2 {
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.28), transparent 70%);
+}
+
+.admin-blob-3 {
+  background: radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.26), transparent 70%);
+}
+
+/* گلس پررنگ‌تر برای همه‌ی کارت‌ها و پنل‌ها */
+.admin-card,
+.admin-stat,
+.admin-side,
+.admin-topbar,
+.admin-search,
+.admin-search-inline,
+.admin-filter-bar,
+.admin-chat-list,
+.admin-chat-thread,
+.admin-pagination-card,
+.admin-settings-profile {
+  background-color: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 26px 58px -40px rgba(15, 56, 36, 0.45);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+}
+
+.dark .admin-card,
+.dark .admin-stat,
+.dark .admin-side,
+.dark .admin-topbar,
+.dark .admin-search,
+.dark .admin-search-inline,
+.dark .admin-filter-bar,
+.dark .admin-chat-list,
+.dark .admin-chat-thread,
+.dark .admin-pagination-card,
+.dark .admin-settings-profile {
+  background-color: rgba(9, 26, 18, 0.5);
+  border-color: rgba(57, 217, 138, 0.16);
+}
+
+/* ------------------------------------------------------- فیلدها و سلکت‌ها */
+.admin-page select.admin-select,
+.admin-page .admin-field select,
+.admin-page .admin-filter-bar select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0.6rem 2.1rem 0.6rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(21, 138, 82, 0.22);
+  background-color: rgba(255, 255, 255, 0.75);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23158a52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.7rem center;
+  background-size: 15px;
+  color: var(--admin-ink);
+  font-family: inherit;
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-page select.admin-select:focus,
+.admin-page .admin-field select:focus {
+  border-color: var(--admin-green);
+  box-shadow: 0 0 0 3px rgba(21, 138, 82, 0.14);
+}
+
+.dark .admin-page select.admin-select,
+.dark .admin-page .admin-field select,
+.dark .admin-page .admin-filter-bar select {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(57, 217, 138, 0.28);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2339d98a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color: var(--admin-ink);
+}
+
+.admin-page .admin-field input,
+.admin-page .admin-field textarea {
+  border: 1px solid rgba(21, 138, 82, 0.2);
+  border-radius: 0.85rem;
+  background-color: rgba(255, 255, 255, 0.75);
+  padding: 0.6rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  color: var(--admin-ink);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-page .admin-field input:focus,
+.admin-page .admin-field textarea:focus {
+  border-color: var(--admin-green);
+  box-shadow: 0 0 0 3px rgba(21, 138, 82, 0.14);
+}
+
+.dark .admin-page .admin-field input,
+.dark .admin-page .admin-field textarea {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(57, 217, 138, 0.22);
+}
+
+/* --------------------------------------------------------- دکمه‌های تازه */
+.admin-btn-soft {
+  background-color: rgba(21, 138, 82, 0.12);
+  color: var(--admin-green);
+  border: 1px solid rgba(21, 138, 82, 0.24);
+}
+
+.admin-btn-soft:hover {
+  background-color: rgba(21, 138, 82, 0.18);
+}
+
+.admin-btn-danger {
+  background-color: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.24);
+}
+
+.admin-btn-danger:hover {
+  background-color: rgba(220, 38, 38, 0.16);
+}
+
+.dark .admin-btn-danger {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+/* ------------------------------------------------------- اعلان و منوی حساب */
+.admin-bell-wrap,
+.admin-me-wrap {
+  position: relative;
+}
+
+.admin-icon-btn {
+  position: relative;
+}
+
+.admin-bell-dot {
+  position: absolute;
+  top: -0.1rem;
+  inset-inline-end: -0.1rem;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.admin-bell-panel {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  width: min(19rem, calc(100vw - 2.5rem));
+  max-width: calc(100vw - 2.5rem);
+  padding: 0.7rem;
+  border-radius: 1.1rem;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 26px 60px -30px rgba(15, 56, 36, 0.45);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  z-index: 45;
+}
+
+.dark .admin-bell-panel {
+  background: rgba(8, 24, 17, 0.9);
+  border-color: rgba(57, 217, 138, 0.16);
+}
+
+.admin-bell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.15rem 0.35rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-bottom: 1px solid var(--admin-line);
+  margin-bottom: 0.35rem;
+}
+
+.admin-bell-empty {
+  padding: 0.8rem 0.35rem;
+  font-size: 0.75rem;
+  color: var(--admin-muted);
+}
+
+.admin-bell-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.admin-bell-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.5rem 0.4rem;
+  border-radius: 0.8rem;
+  transition: background-color 150ms ease;
+}
+
+.admin-bell-item:hover {
+  background-color: rgba(21, 138, 82, 0.08);
+}
+
+.admin-bell-icon {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex: none;
+  border-radius: 0.65rem;
+  background: var(--admin-green-soft);
+  color: var(--admin-green);
+}
+
+.admin-bell-title {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.admin-bell-meta {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-account-menu {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  inset-inline: 0;
+  padding: 0.4rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 24px 50px -26px rgba(15, 56, 36, 0.5);
+  z-index: 40;
+}
+
+.dark .admin-account-menu {
+  background: rgba(8, 24, 17, 0.95);
+  border-color: rgba(57, 217, 138, 0.16);
+}
+
+.admin-account-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.7rem;
+  font-size: 0.76rem;
+  font-family: inherit;
+  color: var(--admin-ink);
+  text-align: right;
+  transition: background-color 150ms ease;
+}
+
+.admin-account-item:hover {
+  background-color: rgba(21, 138, 82, 0.1);
+}
+
+.admin-account-item.is-danger {
+  color: #b91c1c;
+}
+
+.dark .admin-account-item.is-danger {
+  color: #fca5a5;
+}
+
+/* ----------------------------------------------------- نمودار و فید داشبورد */
+.admin-chart-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  font-size: 0.66rem;
+  color: var(--admin-muted);
+}
+
+.admin-chart-guide-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-chart-guide-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--admin-green);
+  box-shadow: 0 0 0 3px rgba(21, 138, 82, 0.16);
+}
+
+.admin-chart-note {
+  margin-top: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--admin-line);
+  font-size: 0.65rem;
+  line-height: 1.6;
+  color: var(--admin-muted);
+}
+
+.admin-feed-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.2rem 0;
+  border-radius: 0.6rem;
+  transition: background-color 150ms ease;
+}
+
+.admin-feed-link:hover {
+  background-color: rgba(21, 138, 82, 0.07);
+}
+
+.admin-feed-link .admin-feed-title,
+.admin-feed-link .admin-feed-meta {
+  display: block;
+}
+
+.admin-feed-go {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--admin-muted);
+  margin-top: 0.2rem;
+}
+
+/* ------------------------------------------------------------ کارت برنامه */
+.admin-program-grid {
+  grid-auto-rows: 1fr;
+}
+
+.admin-program-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-program-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1;
+}
+
+.admin-program-title-link {
+  min-width: 0;
+}
+
+.admin-program-title-link:hover .admin-program-title {
+  color: var(--admin-green);
+}
+
+.admin-program-desc {
+  min-height: 2.6rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.admin-program-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: auto;
+}
+
+.admin-pagination-card {
+  padding: 0.75rem 1rem;
+  border-radius: 1.1rem;
+}
+
+/* -------------------------------------------------------- تصویر و پیکر */
+.admin-cover-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem;
+  border: 1px dashed var(--admin-line);
+  border-radius: 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.admin-cover-preview {
+  position: relative;
+  width: 6.5rem;
+  height: 4.6rem;
+  flex: none;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(21, 138, 82, 0.16), rgba(56, 189, 248, 0.14));
+}
+
+.admin-cover-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: flex-start;
+}
+
+.admin-cover-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(21, 138, 82, 0.18), rgba(56, 189, 248, 0.16));
+}
+
+/* ----------------------------------------------------- صفحه‌ی جزئیات برنامه */
+.admin-program-detail-grid {
+  display: grid;
+  grid-template-columns: 22rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.admin-detail-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  position: sticky;
+  top: 5.4rem;
+}
+
+.admin-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.admin-day-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-exercise-table th,
+.admin-exercise-table td {
+  padding: 0.45rem 0.5rem;
+  font-size: 0.74rem;
+}
+
+/* ------------------------------------------------------- کارت‌های رژیم */
+.admin-diet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.admin-diet-card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-diet-cover {
+  position: relative;
+  display: block;
+  height: 8.5rem;
+  overflow: hidden;
+}
+
+.admin-diet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  flex: 1;
+}
+
+.admin-diet-cover-banner {
+  position: relative;
+  height: 7rem;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+}
+
+/* --------------------------------------------------------- نمودار گزارش */
+.admin-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+}
+
+.admin-activity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+  margin-bottom: 0.3rem;
+}
+
+.admin-activity-name {
+  font-weight: 700;
+}
+
+.admin-activity-value {
+  color: var(--admin-muted);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-activity-track {
+  display: block;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: rgba(21, 138, 82, 0.12);
+  overflow: hidden;
+}
+
+.admin-activity-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #158a52, #4ade80);
+}
+
+.admin-report-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--admin-line);
+}
+
+.admin-report-legend span {
+  font-size: 0.7rem;
+  color: var(--admin-muted);
+  padding: 0.28rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--admin-line);
+}
+
+.admin-report-legend b {
+  color: var(--admin-ink);
+}
+
+/* ------------------------------------------------------------- تنظیمات */
+.admin-settings-forms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.admin-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* ------------------------------------------------------------ پیوست گفتگو */
+.admin-attach-btn {
+  cursor: pointer;
+}
+
+.admin-attach-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.7rem;
+  background: rgba(21, 138, 82, 0.1);
+  font-size: 0.68rem;
+  color: var(--admin-green);
+}
+
+.admin-bubble-file {
+  display: inline-block;
+  margin-top: 0.35rem;
+}
+
+.admin-bubble-image {
+  display: block;
+  max-width: 12rem;
+  max-height: 9rem;
+  border-radius: 0.7rem;
+  object-fit: cover;
+}
+
+.admin-bubble-file-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------ ریسپانسیو */
+@media (max-width: 1200px) {
+  .admin-diet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-settings-forms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1080px) {
+  .admin-program-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-detail-form {
+    position: static;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-brand {
+    display: none;
+  }
+
+  .admin-side {
+    padding-top: 0.75rem;
+  }
+
+  .admin-diet-grid,
+  .admin-settings-forms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-cover-picker {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-cover-preview {
+    width: 100%;
+    height: 6.5rem;
+  }
+
+  .admin-account-menu {
+    inset-inline-start: auto;
+    width: 12rem;
+  }
+}
+.admin-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* -------------------------------------------- فیلدهای گزینه‌دار (سلکت‌ها) */
+.admin-page select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0.55rem 2rem 0.55rem 0.8rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(21, 138, 82, 0.22);
+  background-color: rgba(255, 255, 255, 0.78);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23158a52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.65rem center;
+  background-size: 15px;
+  color: var(--admin-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.admin-page select:hover {
+  border-color: rgba(21, 138, 82, 0.4);
+}
+
+.admin-page select:focus-visible,
+.admin-page select:focus {
+  border-color: var(--admin-green);
+  box-shadow: 0 0 0 3px rgba(21, 138, 82, 0.14);
+}
+
+.admin-page select option {
+  background-color: #ffffff;
+  color: var(--admin-ink);
+}
+
+.dark .admin-page select {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(57, 217, 138, 0.24);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2339d98a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.dark .admin-page select option {
+  background-color: #0b1f16;
+  color: #e7f6ee;
+}
+
+/* فیلدهای تاریخ/زمان هم با تم هماهنگ شوند */
+.admin-page input[type="date"],
+.admin-page input[type="time"],
+.admin-page input[type="datetime-local"],
+.admin-page input[type="month"] {
+  color-scheme: light;
+  font-family: inherit;
+  color: var(--admin-ink);
+}
+
+.dark .admin-page input[type="date"],
+.dark .admin-page input[type="time"],
+.dark .admin-page input[type="datetime-local"],
+.dark .admin-page input[type="month"] {
+  color-scheme: dark;
+}
+
+/* لیست بازشده‌ی سلکت هم با تم هماهنگ شود (نه سفید-آبی پیش‌فرض) */
+.admin-page select {
+  color-scheme: light;
+  accent-color: #158a52;
+}
+
+.dark .admin-page select {
+  color-scheme: dark;
+  accent-color: #39d98a;
+}
+
+.admin-page select option {
+  background-color: #f7fbf8;
+  color: #13291c;
+}
+
+.admin-page select option:checked,
+.admin-page select option:hover {
+  background-color: rgba(21, 138, 82, 0.18);
+  color: #0f6a44;
+}
+
+.dark .admin-page select option {
+  background-color: #0b1f16;
+  color: #e7f6ee;
+}
+
+.dark .admin-page select option:checked,
+.dark .admin-page select option:hover {
+  background-color: rgba(57, 217, 138, 0.22);
+  color: #b9f5d4;
+}
+
+/* ------------------------------------------- نمایش درصد کنار عدد */
+.admin-pct {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.06em;
+  white-space: nowrap;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------- اکاردئون پنل */
+.admin-acc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.admin-acc-item {
+  border-radius: 1.1rem;
+  border: 1px solid var(--admin-line);
+  background-color: rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+}
+
+.dark .admin-acc-item {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(57, 217, 138, 0.16);
+}
+
+.admin-acc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.85rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-acc-head::-webkit-details-marker {
+  display: none;
+}
+
+.admin-acc-head::marker {
+  content: "";
+}
+
+.admin-acc-head:hover {
+  background-color: rgba(21, 138, 82, 0.06);
+}
+
+.admin-acc-item[open] > .admin-acc-head {
+  background-color: rgba(21, 138, 82, 0.08);
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-acc-id {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-acc-name {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--admin-ink);
+}
+
+.admin-acc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  font-size: 0.7rem;
+  color: var(--admin-muted);
+}
+
+.admin-acc-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.admin-acc-side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.admin-acc-chevron {
+  color: var(--admin-muted);
+  transition: transform 200ms ease;
+}
+
+.admin-acc-item[open] .admin-acc-chevron {
+  transform: rotate(180deg);
+}
+
+.admin-acc-body {
+  padding: 0.85rem;
+}
+
+.admin-acc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.admin-acc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.9rem;
+  background-color: rgba(255, 255, 255, 0.66);
+  border: 1px solid var(--admin-line);
+}
+
+.dark .admin-acc-card {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.admin-acc-card-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-acc-card-value {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--admin-ink);
+}
+
+.admin-acc-card-wide {
+  grid-column: 1 / -1;
+  margin-top: 0.6rem;
+}
+
+.admin-acc-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.admin-acc-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-start: auto;
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+}
+
+.admin-acc .admin-mini-bar-track {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+/* ------------------------------------------------- خطای فیلدها */
+.admin-field-error {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.dark .admin-field-error {
+  color: #fca5a5;
+}
+
+.admin-page [data-invalid="true"] {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+@media (max-width: 640px) {
+  .admin-acc-note {
+    margin-inline-start: 0;
+  }
+
+  .admin-acc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* پنل اعلان‌ها در صفحه‌های باریک: کامل داخل کادر و بدون سرریز افقی */
+@media (max-width: 640px) {
+  .admin-bell-wrap {
+    position: static;
+  }
+
+  .admin-bell-panel {
+    inset-inline: 0.6rem;
+    width: auto;
+    max-width: none;
+    padding: 0.55rem;
+  }
+
+  .admin-bell-head {
+    padding: 0.15rem 0.25rem 0.45rem;
+  }
+
+  .admin-bell-item {
+    gap: 0.45rem;
+    padding: 0.45rem 0.25rem;
+  }
+
+  .admin-bell-list {
+    max-height: 15rem;
+  }
+}
+
+/* -------------------------------------------------- تیکت‌های پشتیبانی پنل */
+/* فقط در اندازه‌های بزرگ‌تر از موبایل: سه ستونِ مرتب با ارتفاع یکدست */
+@media (min-width: 901px) {
+  .admin-support-grid {
+    /* ارتفاع ثابت بر اساس ارتفاع صفحه تا هر سه کارت هم‌قد شوند و گفتگو داخل کارت اسکرول بخورد */
+    height: calc(100dvh - 22rem);
+    min-height: 30rem;
+    grid-template-columns: 20rem minmax(0, 1fr) 16rem;
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .admin-support-grid .admin-chat-list {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .admin-support-grid .admin-chat-threads {
+    flex: 1;
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .admin-support-grid .admin-chat-thread {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .admin-support-grid .admin-chat-body {
+    flex: 1;
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .admin-support-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 1280px) and (min-width: 901px) {
+  .admin-support-grid {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .admin-support-grid .admin-chat-list,
+  .admin-support-grid .admin-chat-thread {
+    grid-row: 1;
+    min-height: 0;
+  }
+
+  .admin-support-grid > aside:last-child {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .admin-support-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    overflow-y: visible;
+  }
+}
+
+.admin-bubble-author {
+  font-size: 0.6rem;
+  font-weight: 800;
+  opacity: 0.75;
+  margin-bottom: 0.1rem;
+}
+
+.admin-support-grid .admin-btn[data-active="true"] {
+  color: #f4fff9;
+  border-color: var(--admin-green);
+  background-color: var(--admin-green);
+}
+
+.dark .admin-support-grid .admin-btn[data-active="true"] {
+  color: #06231a;
+}
+
+@media (max-width: 1100px) {
+  .admin-support-grid {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+
+  .admin-support-grid > aside:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 860px) {
+  .admin-support-grid {
+    grid-template-columns: 1fr;
+  }
+}

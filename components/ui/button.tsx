@@ -59,6 +59,8 @@ function Button({
     return (
       <ButtonPrimitive
         data-slot="button"
+        // عنصر render (مثل Link) دکمه‌ی بومی نیست؛ این را باید اعلام کنیم
+        nativeButton={false}
         render={children as React.ReactElement}
         className={classes}
         {...props}

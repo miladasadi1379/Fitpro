@@ -1,5 +1,7 @@
 'use client'
 
+/** فرم ثبت‌نام کاربر. */
+
 import { Button } from "@/components/ui/button";
 import {
     Sheet,

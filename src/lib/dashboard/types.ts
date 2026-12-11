@@ -1,11 +1,16 @@
 // انواع مشترک لایه‌ی داده‌ی داشبورد (مطابق اسکیمای supabase/migrations/0001_init.sql)
 
+/** هدف کاربر: کاهش وزن، عضله‌سازی، تناسب اندام یا سلامت روزانه. */
 export type Goal = "lose" | "muscle" | "fit" | "health";
+/** میزان فعالیت روزانه‌ی کاربر. */
 export type ActivityLevel = "low" | "medium" | "high" | "athlete";
+/** جنسیت؛ در محاسبه‌ی برنامه و پروفایل استفاده می‌شود. */
 export type Gender = "male" | "female";
 
+/** نقش کاربر؛ admin و coach به پنل مدیریت دسترسی دارند. */
 export type ProfileRole = "user" | "coach" | "admin";
 
+/** جدول profiles — مشخصات پایه و بدنی کاربر. */
 export type ProfileRow = {
   id: string;
   full_name: string | null;
@@ -26,6 +31,7 @@ export type ProfileRow = {
   role?: ProfileRole;
 };
 
+/** اعلان درون‌برنامه‌ای (جدول notifications). */
 export type InAppNotificationRow = {
   id: string;
   user_id: string;
@@ -45,9 +51,12 @@ export type InAppNotificationRow = {
   created_at: string;
 };
 
+/** دسته‌بندی تیکت پشتیبانی. */
 export type SupportTicketCategory = "تمرین" | "تغذیه" | "پرداخت" | "حساب";
+/** وضعیت تیکت: open، pending، closed. */
 export type SupportTicketStatus = "open" | "pending" | "closed";
 
+/** جدول support_tickets — تیکت پشتیبانی. */
 export type SupportTicketRow = {
   id: string;
   user_id: string;
@@ -59,6 +68,7 @@ export type SupportTicketRow = {
   updated_at: string;
 };
 
+/** پیام‌های داخل یک تیکت پشتیبانی. */
 export type SupportTicketMessageRow = {
   id: string;
   ticket_id: string;
@@ -68,6 +78,7 @@ export type SupportTicketMessageRow = {
   created_at: string;
 };
 
+/** برنامه‌ی مختصری که کاربر از دوره‌ی خریداری‌شده ذخیره کرده است. */
 export type SavedPlanRow = {
   id: string;
   user_id: string;
@@ -78,6 +89,20 @@ export type SavedPlanRow = {
   updated_at: string;
 };
 
+/** واکنش کاربر به یک دوره‌ی خریداری‌شده: قلب و ذخیره (course_reactions). */
+export type CourseReactionRow = {
+  id: string;
+  user_id: string;
+  order_id: string | null;
+  course_key: string;
+  course_title: string;
+  liked: boolean;
+  saved: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** عکس پیشرفت بدن کاربر. */
 export type ProgressPhotoRow = {
   id: string;
   user_id: string;
@@ -88,6 +113,7 @@ export type ProgressPhotoRow = {
   created_at: string;
 };
 
+/** تنظیمات اعلان کاربر (notification_settings). */
 export type NotificationRow = {
   user_id: string;
   workout_reminder: boolean;
@@ -97,12 +123,14 @@ export type NotificationRow = {
   reminder_hour: number;
 };
 
+/** کاربر جاری به‌همراه پروفایلش؛ null یعنی وارد نشده. */
 export type Viewer = {
   id: string;
   email: string | null;
   profile: ProfileRow | null;
 };
 
+/** جدول coaches — اطلاعات مربیان. */
 export type CoachRow = {
   id: string;
   full_name: string;
@@ -114,6 +142,7 @@ export type CoachRow = {
   is_active: boolean;
 };
 
+/** دوره‌ی تمرینی قابل فروش (programs). */
 export type ProgramRow = {
   id: string;
   slug: string;
@@ -130,6 +159,7 @@ export type ProgramRow = {
   is_published: boolean;
 };
 
+/** دوره‌ی فعال/تمام‌شده‌ی یک کاربر (user_programs). */
 export type UserProgramRow = {
   id: string;
   program_id: string | null;
@@ -145,6 +175,7 @@ export type UserProgramRow = {
   coach_note_at: string | null;
 };
 
+/** روزهای یک دوره همراه شماره‌ی هفته و تمرکز تمرین. */
 export type ProgramDayRow = {
   id: string;
   program_id: string;
@@ -157,6 +188,7 @@ export type ProgramDayRow = {
   is_rest: boolean;
 };
 
+/** حرکات هر روز برنامه (program_exercises). */
 export type ProgramExerciseRow = {
   id: string;
   program_day_id: string;
@@ -170,6 +202,7 @@ export type ProgramExerciseRow = {
   exercise_type?: string | null;
 };
 
+/** جلسه‌ی تمرین کاربر برای یک روز (workout_sessions). */
 export type WorkoutSessionRow = {
   id: string;
   user_id: string;
@@ -184,6 +217,7 @@ export type WorkoutSessionRow = {
   note: string | null;
 };
 
+/** ثبت ست‌های انجام‌شده در یک جلسه (exercise_logs). */
 export type ExerciseLogRow = {
   id: string;
   session_id: string;
@@ -197,6 +231,7 @@ export type ExerciseLogRow = {
   done_at: string;
 };
 
+/** اندازه‌گیری بدن در یک تاریخ (body_measurements). */
 export type BodyMeasurementRow = {
   id: string;
   user_id: string;
@@ -211,6 +246,7 @@ export type BodyMeasurementRow = {
   note: string | null;
 };
 
+/** رکورد شخصی کاربر در یک حرکت (personal_records). */
 export type PersonalRecordRow = {
   id: string;
   user_id: string;
@@ -221,6 +257,7 @@ export type PersonalRecordRow = {
   achieved_on: string;
 };
 
+/** گزارش هفتگی پیشرفت (weekly_reports). */
 export type WeeklyReportRow = {
   id: string;
   user_id: string;
@@ -234,6 +271,7 @@ export type WeeklyReportRow = {
   published_at: string | null;
 };
 
+/** رژیم غذایی منتشرشده (diet_plans). */
 export type DietPlanRow = {
   id: string;
   slug: string;
@@ -247,6 +285,7 @@ export type DietPlanRow = {
   fat_pct: number | null;
 };
 
+/** رژیم فعال یک کاربر (user_diet_plans). */
 export type UserDietPlanRow = {
   id: string;
   user_id: string;
@@ -257,6 +296,7 @@ export type UserDietPlanRow = {
   created_at: string;
 };
 
+/** آیتم‌های غذایی هر وعده. */
 export type DietMealItemRow = {
   id: string;
   meal_id: string;
@@ -264,8 +304,12 @@ export type DietMealItemRow = {
   name: string;
   amount_text: string | null;
   calories: number;
+  protein_g: number;
+  carb_g: number;
+  fat_g: number;
 };
 
+/** وعده‌های غذایی یک روز رژیم. */
 export type DietMealRow = {
   id: string;
   diet_day_id: string;
@@ -277,6 +321,7 @@ export type DietMealRow = {
   items: DietMealItemRow[];
 };
 
+/** روزهای رژیم با وعده‌های تودرتو. */
 export type DietDayRow = {
   id: string;
   diet_plan_id: string;
@@ -286,6 +331,7 @@ export type DietDayRow = {
   meals: DietMealRow[];
 };
 
+/** ثبت وعده‌های خورده‌شده‌ی کاربر (meal_logs). */
 export type MealLogRow = {
   id: string;
   user_id: string;
@@ -298,6 +344,7 @@ export type MealLogRow = {
   done_at: string;
 };
 
+/** ثبت مصرف آب روزانه (water_logs). */
 export type WaterLogRow = {
   id: string;
   user_id: string;
@@ -306,6 +353,7 @@ export type WaterLogRow = {
   target_glasses: number;
 };
 
+/** سفارش کاربر (orders). */
 export type OrderRow = {
   id: string;
   user_id: string;
@@ -320,6 +368,7 @@ export type OrderRow = {
   placed_on: string;
 };
 
+/** اقلام هر سفارش (order_items). */
 export type OrderItemRow = {
   id: string;
   order_id: string;
@@ -329,6 +378,7 @@ export type OrderItemRow = {
   unit_price_toman: number;
 };
 
+/** نمای v_daily_activity — خلاصه‌ی فعالیت امروز. */
 export type DailyActivityRow = {
   user_id: string;
   day: string;
@@ -339,8 +389,11 @@ export type DailyActivityRow = {
   water_target: number;
 };
 
-export type FitnessCategory = "movement" | "injury" | "tip" | "nutrition" | "equipment";
+/** دسته‌های کتابخانه‌ی فیتنس. */
+export type FitnessCategory =
+  "movement" | "injury" | "tip" | "nutrition" | "equipment";
 
+/** مطلب کتابخانه‌ی فیتنس (fitness_contents). */
 export type FitnessContentRow = {
   id: string;
   slug: string;

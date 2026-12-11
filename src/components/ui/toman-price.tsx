@@ -1,3 +1,5 @@
+/** نمایش قیمت با جداکننده‌ی هر سه رقم و چیپ «تومان». */
+
 import { tomanAmount } from "@/src/lib/dashboard/date";
 
 const AMOUNT_SIZE = {
@@ -34,7 +36,7 @@ export function TomanPrice({
       >
         {tomanAmount(value)}
       </span>
-      <span className="rounded-full border border-[var(--dash-line)] bg-[var(--dash-chip-bg)] px-1.5 py-0.5 text-[9px] font-bold leading-none text-[var(--dash-chip-ink)]">
+      <span className="rounded-full border border-[var(--dash-line)] bg-[var(--dash-chip-bg)] px-1.5 py-0.5 text-[12px] font-bold leading-none text-[var(--dash-chip-ink)]">
         تومان
       </span>
     </span>
